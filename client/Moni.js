@@ -57,7 +57,7 @@ function toMonitorBooking(raw) {
 }
 async function refreshApiBookings() {
   if (!isApiMode()) return;
-  const rows = await Api.get("/bookings/me");
+  const rows = await Api.get("/bookings/monitor/me");
   apiBookingsCache = Array.isArray(rows) ? rows : [];
 }
 function formatDateKey(date) {

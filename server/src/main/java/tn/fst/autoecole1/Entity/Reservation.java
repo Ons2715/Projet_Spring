@@ -41,6 +41,9 @@ public class Reservation {
     @Column(name = "note_client", columnDefinition = "TEXT")
     private String noteClient;
 
+    @Column(name = "code_validation", nullable = false, length = 6)
+    private String codeValidation;
+
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "seance_id")
     private Seance seance;              // renseignée quand la réservation est confirmée

@@ -25,12 +25,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.security.SecureRandom;
 
 @RestController
 @RequestMapping("/api/bookings")
 @CrossOrigin(origins = "*")
 public class ReservationController {
     private static final String ASSIGNED_MONITOR_EMAIL = "nadiamansouri@autoecole.tn";
+    private static final SecureRandom VALIDATION_CODE_RANDOM = new SecureRandom();
 
     private final ReservationRepository reservationRepository;
     private final EleveRepository eleveRepository;
@@ -86,6 +88,28 @@ public class ReservationController {
         );
     }
 
+    @GetMapping("/monitor/me")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getMonitorBookings(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Integer userId = getUserId(authorization);
+        if (userId == null) {
+            return unauthorized();
+        }
+
+        Moniteur monitor = moniteurRepository.findById(userId).orElse(null);
+        if (monitor == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Cette page est reservee aux moniteurs."));
+        }
+
+        return ResponseEntity.ok(reservationRepository
+                .findByMoniteurIdOrderByDateReservation(monitor.getId())
+                .stream()
+                .map(this::toMonitorResponse)
+                .toList());
+    }
+
     @PostMapping
     @Transactional
     public ResponseEntity<?> createBooking(
@@ -130,6 +154,7 @@ public class ReservationController {
         reservation.setDureeMinutes(parseDuration(request.duration));
         reservation.setAdresseDepart(request.place);
         reservation.setNoteClient(request.note);
+        reservation.setCodeValidation(generateValidationCode());
         reservation.setStatut(StatutReservation.reservee);
 
         Reservation saved = reservationRepository.saveAndFlush(reservation);
@@ -269,6 +294,10 @@ public class ReservationController {
         return null;
     }
 
+    private String generateValidationCode() {
+        return String.format("%06d", VALIDATION_CODE_RANDOM.nextInt(1_000_000));
+    }
+
     private Integer parseDuration(String duration) {
         if (duration == null || duration.isBlank()) {
             return null;
@@ -390,6 +419,19 @@ public class ReservationController {
             response.put("moniteur_telephone",
                     utilisateur == null ? null : utilisateur.getTelephone());
         }
+        return response;
+    }
+
+    private Map<String, Object> toMonitorResponse(Reservation reservation) {
+        Map<String, Object> response = toResponse(reservation);
+        Eleve eleve = reservation.getEleve();
+        Utilisateur candidat = eleve == null ? null : eleve.getUtilisateur();
+        response.put("eleve_id", eleve == null ? null : eleve.getId());
+        response.put("eleve_nom", candidat == null ? null : candidat.getNom());
+        response.put("eleve_email", candidat == null ? null : candidat.getEmail());
+        response.put("eleve_telephone", candidat == null ? null : candidat.getTelephone());
+        response.put("formation_nom", eleve == null || eleve.getFormation() == null
+                ? null : eleve.getFormation().getNom());
         return response;
     }
 

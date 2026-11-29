@@ -44,6 +44,9 @@ public class VoucherPdfService {
             String voucherId = voucherId(reservation.getId());
             addLine(document, "Identifiant unique", voucherId, body, heading);
             addLine(document, "Candidat", studentName(reservation), body, heading);
+            addLine(document, "Telephone candidat", studentPhone(reservation), body, heading);
+            addLine(document, "Email candidat", studentEmail(reservation), body, heading);
+            addLine(document, "Formation", studentFormation(reservation), body, heading);
             addLine(document, "Date", reservation.getDateReservation().format(DATE_FORMAT), body, heading);
             addLine(document, "Heure", reservation.getDateReservation().format(TIME_FORMAT), body, heading);
             addLine(document, "Duree", reservation.getDureeMinutes() + " minutes", body, heading);
@@ -56,7 +59,10 @@ public class VoucherPdfService {
             note.setSpacingBefore(12);
             document.add(note);
 
-            String qrValue = "EduCar voucher=" + voucherId + ";reservation=" + reservation.getId();
+            String validationCode = reservation.getCodeValidation();
+            String qrValue = "EduCar validation="
+                    + (validationCode == null || validationCode.isBlank() ? voucherId : validationCode)
+                    + ";reservation=" + reservation.getId();
             BitMatrix matrix = new QRCodeWriter().encode(qrValue, BarcodeFormat.QR_CODE, 220, 220);
             ByteArrayOutputStream qrOutput = new ByteArrayOutputStream();
             MatrixToImageWriter.writeToStream(matrix, "PNG", qrOutput);
@@ -96,6 +102,21 @@ public class VoucherPdfService {
     private String monitorName(Reservation reservation) {
         Utilisateur user = reservation.getMoniteur() == null ? null : reservation.getMoniteur().getUtilisateur();
         return user == null ? "Non attribue" : safe(user.getNom());
+    }
+
+    private String studentPhone(Reservation reservation) {
+        Utilisateur user = reservation.getEleve() == null ? null : reservation.getEleve().getUtilisateur();
+        return user == null ? "Non renseigne" : safe(user.getTelephone());
+    }
+
+    private String studentEmail(Reservation reservation) {
+        Utilisateur user = reservation.getEleve() == null ? null : reservation.getEleve().getUtilisateur();
+        return user == null ? "Non renseigne" : safe(user.getEmail());
+    }
+
+    private String studentFormation(Reservation reservation) {
+        return reservation.getEleve() == null || reservation.getEleve().getFormation() == null
+                ? "Non renseignee" : safe(reservation.getEleve().getFormation().getNom());
     }
 
     private String monitorPhone(Reservation reservation) {
