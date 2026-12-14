@@ -1,0 +1,70 @@
+package tn.fst.autoecole1.config;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Ajustements de schéma que "ddl-auto=update" ne sait pas faire (modification de colonnes existantes).
+ * Chaque étape est idempotente : elle vérifie information_schema avant d'agir.
+ *  - reservations.statut : ENUM MySQL -> VARCHAR(30) (nouveaux statuts d'annulation / absence)
+ *  - paiements.tranche_id : NOT NULL -> NULL (paiement d'une séance sans tranche de formation)
+ */
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class SchemaMigrationRunner implements ApplicationRunner {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SchemaMigrationRunner.class);
+
+    private final JdbcTemplate jdbcTemplate;
+
+    public SchemaMigrationRunner(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @Override
+    public void run(ApplicationArguments args) {
+        if (!isMySql()) {
+            return;
+        }
+        Map<String, Object> statut = column("reservations", "statut");
+        if (statut != null && "enum".equalsIgnoreCase(String.valueOf(statut.get("DATA_TYPE")))) {
+            jdbcTemplate.execute(
+                    "ALTER TABLE reservations MODIFY COLUMN statut VARCHAR(30) NOT NULL DEFAULT 'reservee'");
+            LOG.info("Migration : reservations.statut converti en VARCHAR(30).");
+        }
+
+        Map<String, Object> tranche = column("paiements", "tranche_id");
+        if (tranche != null && "NO".equalsIgnoreCase(String.valueOf(tranche.get("IS_NULLABLE")))) {
+            jdbcTemplate.execute("ALTER TABLE paiements MODIFY COLUMN tranche_id INT NULL");
+            LOG.info("Migration : paiements.tranche_id rendu nullable.");
+        }
+    }
+
+    private boolean isMySql() {
+        try {
+            String product = jdbcTemplate.execute(
+                    (org.springframework.jdbc.core.ConnectionCallback<String>) connection ->
+                            connection.getMetaData().getDatabaseProductName());
+            return product != null && product.toLowerCase().contains("mysql");
+        } catch (RuntimeException exception) {
+            return false;
+        }
+    }
+
+    private Map<String, Object> column(String table, String column) {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT DATA_TYPE, IS_NULLABLE FROM information_schema.columns "
+                        + "WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?",
+                table, column);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+}

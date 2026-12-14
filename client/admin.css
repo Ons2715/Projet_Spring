@@ -1,5 +1,5 @@
 .admin-main {
-  background: linear-gradient(180deg, #f7faff 0%, #eef4ff 100%);
+  background: linear-gradient(180deg, #f7f7f8 0%, #f3f4f6 100%);
 }
 
 .admin-layout {
@@ -88,7 +88,7 @@
 }
 
 .admin-profile-option.active {
-  border-color: rgba(255, 177, 0, 0.55);
+  border-color: rgba(220, 38, 38, 0.55);
   background: #ffffff;
   box-shadow: var(--shadow-sm);
 }
@@ -128,7 +128,7 @@
   place-items: center;
   overflow: hidden;
   background: var(--primary-light);
-  color: #6f4a00;
+  color: #7f1d1d;
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 800;

@@ -123,7 +123,7 @@ async function getUpcomingBookings() {
 
   const rows = await Api.get("/bookings/me");
   return Array.isArray(rows)
-    ? rows.filter((row) => row.statut !== "annulee").map(toUpcomingBooking)
+    ? rows.filter((row) => !isCancelledBookingStatus(row.statut) && row.statut !== "ABSENT").map(toUpcomingBooking)
     : [];
 }
 //pour les cards de formation dans la page de choix de formation
@@ -215,7 +215,7 @@ function getBookingTime(booking) {
 
 function isSlotBooked(dateKey, slot) {
   return serverBookings.some((booking) =>
-    booking.statut !== "annulee" &&
+    !isCancelledBookingStatus(booking.statut) &&
     getBookingDateKey(booking) === dateKey &&
     getBookingTime(booking) === slot
   );
@@ -736,3 +736,18 @@ window.addEventListener("storage", function (event) {
     renderUpcomingBookings();
   }, 50);
 });
+
+// Regles d'annulation en vigueur (configurables cote serveur)
+(async function loadPlanningCancelPolicy() {
+  const el = document.getElementById("planning-cancel-policy");
+  if (!el || !Auth.getToken()) return;
+  try {
+    const p = await Api.get("/annulations/politique");
+    el.textContent = `Seance : ${Number(p.prixHeureConduite).toFixed(2)} DT / heure. Annulation depuis votre espace (Historique) : `
+      + `plus de ${p.seuilRemboursementTotalHeures} h avant, ${p.pourcentageRemboursementTotal} % rembourse ; `
+      + `entre ${p.seuilRemboursementPartielHeures} h et ${p.seuilRemboursementTotalHeures} h, ${p.pourcentageRemboursementPartiel} % ; `
+      + `moins de ${p.seuilRemboursementPartielHeures} h, ${p.pourcentageRemboursementTardif} %. Le montant exact est affiche avant confirmation.`;
+  } catch {
+    /* texte par defaut conserve */
+  }
+})();

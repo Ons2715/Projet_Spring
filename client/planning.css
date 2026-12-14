@@ -1,7 +1,7 @@
 .planning-main {
   background:
-    radial-gradient(circle at top right, rgba(255, 177, 0, 0.16), transparent 28%),
-    linear-gradient(180deg, #f7faff 0%, #eef4ff 100%);
+    radial-gradient(circle at top right, rgba(220, 38, 38, 0.16), transparent 28%),
+    linear-gradient(180deg, #f7f7f8 0%, #f3f4f6 100%);
 }
 
 .planning-shell {
@@ -56,7 +56,7 @@
 
 .planning-icon-btn:hover {
   border-color: var(--primary);
-  background: #fff8e6;
+  background: #fef5f5;
 }
 
 .planning-weekdays,
@@ -106,17 +106,17 @@
 .planning-day.is-past {
   opacity: 0.45;
   cursor: not-allowed;
-  background: #f7f9fc;
+  background: #f7f7f8;
 }
 
 .planning-day.is-today {
-  border-color: #8fcf2f;
-  background: linear-gradient(180deg, #f7ffe7 0%, #ffffff 100%);
+  border-color: var(--accent);
+  background: linear-gradient(180deg, var(--accent-soft) 0%, #ffffff 100%);
 }
 
 .planning-day.is-selected {
   border-color: var(--primary);
-  background: linear-gradient(180deg, #fff6d9 0%, #ffffff 100%);
+  background: linear-gradient(180deg, #fef2f2 0%, #ffffff 100%);
   box-shadow: var(--shadow-sm);
 }
 
@@ -145,7 +145,7 @@
   padding: 16px 18px;
   border: 1px solid var(--border-light);
   border-radius: 18px;
-  background: linear-gradient(180deg, #fffdf5 0%, #ffffff 100%);
+  background: linear-gradient(180deg, #fdf9f9 0%, #ffffff 100%);
 }
 
 .planning-selected-date strong {
@@ -179,12 +179,12 @@
 
 .planning-type:hover {
   border-color: var(--primary);
-  background: #fffbef;
+  background: #fdf7f7;
 }
 
 .planning-type.active {
   border-color: var(--primary);
-  background: linear-gradient(180deg, #fff2c6 0%, #fffdf4 100%);
+  background: linear-gradient(180deg, #fee2e2 0%, #fdf9f9 100%);
 }
 
 .planning-type-label {
@@ -228,12 +228,12 @@
 
 .planning-guide-card {
   padding: 18px;
-  border: 1px solid rgba(255, 177, 0, 0.28);
+  border: 1px solid rgba(220, 38, 38, 0.28);
   border-radius: 22px;
   background:
-    radial-gradient(circle at top right, rgba(255, 177, 0, 0.18), transparent 34%),
-    linear-gradient(180deg, #fff9e7 0%, #ffffff 100%);
-  box-shadow: 0 18px 40px rgba(11, 28, 48, 0.08);
+    radial-gradient(circle at top right, rgba(220, 38, 38, 0.18), transparent 34%),
+    linear-gradient(180deg, #fef5f5 0%, #ffffff 100%);
+  box-shadow: 0 18px 40px rgba(31, 35, 41, 0.08);
 }
 
 .planning-guide-text {
@@ -258,28 +258,28 @@
 }
 
 .planning-slot:hover {
-  border-color: #7ac943;
-  background: #f7ffef;
+  border-color: var(--accent);
+  background: #f3fbf7;
 }
 
 .planning-slot.active {
-  border-color: #7ac943;
-  background: linear-gradient(180deg, #eaffd5 0%, #ffffff 100%);
+  border-color: var(--accent);
+  background: linear-gradient(180deg, var(--accent-soft) 0%, #ffffff 100%);
 }
 
 .planning-slot.is-disabled,
 .planning-slot:disabled {
-  border-color: #e4e8f0;
-  background: #f2f5fa;
-  color: #96a0b4;
+  border-color: #e5e7eb;
+  background: #f3f4f6;
+  color: #979ca5;
   cursor: not-allowed;
   opacity: 0.78;
 }
 
 .planning-slot.is-disabled:hover,
 .planning-slot:disabled:hover {
-  border-color: #e4e8f0;
-  background: #f2f5fa;
+  border-color: #e5e7eb;
+  background: #f3f4f6;
   transform: none;
 }
 
@@ -312,9 +312,9 @@
   border: 1px solid var(--border-light);
   border-radius: 22px;
   background:
-    radial-gradient(circle at top right, rgba(17, 63, 110, 0.08), transparent 36%),
-    linear-gradient(180deg, #fdfefe 0%, #f7fbff 100%);
-  box-shadow: 0 18px 34px rgba(11, 28, 48, 0.08);
+    radial-gradient(circle at top right, rgba(31, 35, 41, 0.08), transparent 36%),
+    linear-gradient(180deg, #fdfefe 0%, #f7f7f8 100%);
+  box-shadow: 0 18px 34px rgba(31, 35, 41, 0.08);
 }
 
 .planning-monitor-card-head {
@@ -340,12 +340,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #0b1c30 0%, #1f4063 100%);
+  background: linear-gradient(135deg, #1f2329 0%, #3a4049 100%);
   color: #fff;
   font-family: var(--font-display);
   font-size: 28px;
   font-weight: 700;
-  box-shadow: 0 16px 32px rgba(11, 28, 48, 0.18);
+  box-shadow: 0 16px 32px rgba(31, 35, 41, 0.18);
 }
 
 .planning-monitor-photo img {
@@ -374,7 +374,7 @@
   padding: 16px;
   border: 1px solid var(--border-light);
   border-radius: 20px;
-  background: linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #f9f9fa 100%);
 }
 
 .planning-Leçon-rank {
@@ -384,7 +384,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #0b1c30 0%, #214870 100%);
+  background: linear-gradient(135deg, #1f2329 0%, #454b55 100%);
   color: #fff;
   font-family: var(--font-display);
   font-size: 18px;
@@ -466,11 +466,11 @@
 .planning-cancel-note {
   margin-top: 16px;
   padding: 14px 16px;
-  border: 1px solid #f0d48a;
+  border: 1px solid #fca5a5;
   border-left: 4px solid var(--warning);
   border-radius: 16px;
-  background: #fff9e8;
-  color: #7a5a00;
+  background: #fef5f5;
+  color: #991b1b;
 }
 
 .planning-cancel-note strong {
@@ -518,7 +518,7 @@
   padding: 14px;
   border: 1px solid var(--border-light);
   border-radius: 18px;
-  background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
 }
 
 .planning-upcoming-date {
@@ -563,7 +563,8 @@
 
 @media (max-width: 1180px) {
   .planning-shell {
-    grid-template-columns: 1fr;
+    /* minmax(0, …) : la colonne ne déborde plus sur petit écran */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -604,9 +605,24 @@
     flex-direction: column;
   }
 
+  .planning-calendar-head {
+    flex-wrap: wrap;
+  }
+
+  .planning-weekdays,
+  .planning-days {
+    gap: 5px;
+  }
+
+  .planning-weekday {
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+  }
+
   .planning-day {
-    min-height: 58px;
-    padding: 8px;
+    min-height: 46px;
+    padding: 4px;
+    border-radius: 12px;
   }
 
   .planning-day-number {

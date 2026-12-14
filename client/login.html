@@ -82,7 +82,10 @@
                   </button>
                 </div>
               </div>
-              
+              <div style="text-align: right; margin-top: -6px">
+                <a href="#" class="forgot-link" onclick="openForgot(); return false;">Mot de passe oublié ?</a>
+              </div>
+
               <div class="auth-inline-error" id="login-inline-error"></div>
               <button
                 class="btn btn-primary"
@@ -96,6 +99,71 @@
             <div class="auth-footer-link">
               Pas encore inscrit ?
               <a href="#" onclick="switchTab('register')">Créer un compte</a>
+            </div>
+          </div>
+
+          <!-- MOT DE PASSE OUBLIÉ (3 étapes : email -> code -> nouveau mot de passe) -->
+          <div class="panel" id="panel-forgot">
+            <h2 class="auth-form-title">Mot de passe oublié</h2>
+            <p class="auth-form-sub" id="forgot-sub">
+              Saisissez votre email : nous vous enverrons un code de vérification.
+            </p>
+
+            <!-- Étape 1 : email -->
+            <div class="form-stack" id="forgot-step-email">
+              <div class="form-group">
+                <label class="form-label">Adresse email</label>
+                <input class="form-input" type="email" id="forgot-email"
+                       placeholder="vous@example.com" autocomplete="email" required />
+              </div>
+              <button class="btn btn-primary" style="width: 100%; justify-content: center"
+                      id="forgot-send-btn" type="button" onclick="sendResetCode()">
+                Envoyer le code
+              </button>
+            </div>
+
+            <!-- Étape 2 : code -->
+            <div class="form-stack" id="forgot-step-code" style="display: none">
+              <div class="form-group">
+                <label class="form-label">Code de vérification (6 chiffres)</label>
+                <input class="form-input" type="text" id="forgot-code" inputmode="numeric"
+                       maxlength="6" placeholder="123456" autocomplete="one-time-code"
+                       style="letter-spacing: 6px; font-size: 18px; text-align: center" />
+              </div>
+              <button class="btn btn-primary" style="width: 100%; justify-content: center"
+                      id="forgot-verify-btn" type="button" onclick="verifyResetCode()">
+                Vérifier le code
+              </button>
+              <div style="text-align: center">
+                <a href="#" class="forgot-link" onclick="sendResetCode(true); return false;">Renvoyer le code</a>
+              </div>
+            </div>
+
+            <!-- Étape 3 : nouveau mot de passe -->
+            <div class="form-stack" id="forgot-step-password" style="display: none">
+              <div class="form-group">
+                <label class="form-label">Nouveau mot de passe</label>
+                <div class="password-wrap">
+                  <input class="form-input" type="password" id="forgot-new-password"
+                         placeholder="8 caractères minimum" autocomplete="new-password" />
+                  <button class="password-toggle" type="button"
+                          onclick="togglePassword('forgot-new-password', this)">👁</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Confirmer le mot de passe</label>
+                <input class="form-input" type="password" id="forgot-confirm-password"
+                       placeholder="••••••••" autocomplete="new-password" />
+              </div>
+              <button class="btn btn-primary" style="width: 100%; justify-content: center"
+                      id="forgot-reset-btn" type="button" onclick="resetPassword()">
+                Modifier le mot de passe
+              </button>
+            </div>
+
+            <div class="auth-inline-error" id="forgot-inline-error"></div>
+            <div class="auth-footer-link">
+              <a href="#" onclick="switchTab('login'); return false;">← Retour à la connexion</a>
             </div>
           </div>
 
@@ -274,6 +342,7 @@
         showAuthPanels();
         setLoginError("");
         setRegisterError("");
+        document.getElementById("panel-forgot").classList.remove("active");
         ["login", "register"].forEach((t) => {
           document
             .getElementById(`tab-${t}`)
@@ -286,8 +355,119 @@
         else history.replaceState(null, "", "#");
       }
 
+      // ---------------- Mot de passe oublié ----------------
+      const resetState = { email: "", code: "" };
+
+      function setForgotError(message = "") {
+        const errorBox = document.getElementById("forgot-inline-error");
+        errorBox.textContent = message;
+        errorBox.classList.toggle("show", Boolean(message));
+      }
+
+      function showForgotStep(step) {
+        ["email", "code", "password"].forEach((s) => {
+          document.getElementById(`forgot-step-${s}`).style.display = s === step ? "" : "none";
+        });
+        const sub = {
+          email: "Saisissez votre email : nous vous enverrons un code de vérification.",
+          code: `Un code a été envoyé à ${resetState.email}. Il est valable 15 minutes.`,
+          password: "Choisissez votre nouveau mot de passe.",
+        };
+        document.getElementById("forgot-sub").textContent = sub[step];
+        setForgotError("");
+      }
+
+      function openForgot() {
+        switchTab("login");
+        document.getElementById("tab-login").classList.remove("active");
+        document.getElementById("panel-login").classList.remove("active");
+        document.getElementById("panel-forgot").classList.add("active");
+        document.getElementById("forgot-email").value =
+          document.getElementById("login-email").value.trim();
+        resetState.email = "";
+        resetState.code = "";
+        showForgotStep("email");
+        history.replaceState(null, "", "#forgot");
+      }
+
+      async function withButton(id, action) {
+        const btn = document.getElementById(id);
+        btn.disabled = true;
+        try {
+          await action();
+        } catch (err) {
+          setForgotError(err.message || "Une erreur est survenue.");
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      function sendResetCode(resend = false) {
+        return withButton(resend ? "forgot-verify-btn" : "forgot-send-btn", async () => {
+          setForgotError("");
+          const email = resend
+            ? resetState.email
+            : document.getElementById("forgot-email").value.trim();
+          if (!email || !document.getElementById("forgot-email").checkValidity()) {
+            setForgotError("Veuillez saisir une adresse email valide.");
+            return;
+          }
+          const data = await Api.post("/auth/forgot-password", { email });
+          resetState.email = email;
+          Toast.success(data.message || "Code envoyé.");
+          document.getElementById("forgot-code").value = "";
+          showForgotStep("code");
+        });
+      }
+
+      function verifyResetCode() {
+        return withButton("forgot-verify-btn", async () => {
+          setForgotError("");
+          const code = document.getElementById("forgot-code").value.trim();
+          if (!/^[0-9]{6}$/.test(code)) {
+            setForgotError("Le code doit contenir 6 chiffres.");
+            return;
+          }
+          await Api.post("/auth/verify-reset-code", { email: resetState.email, code });
+          resetState.code = code;
+          showForgotStep("password");
+        });
+      }
+
+      function resetPassword() {
+        return withButton("forgot-reset-btn", async () => {
+          setForgotError("");
+          const newPassword = document.getElementById("forgot-new-password").value;
+          const confirm = document.getElementById("forgot-confirm-password").value;
+          if (newPassword.length < 8) {
+            setForgotError("Le mot de passe doit faire au moins 8 caractères.");
+            return;
+          }
+          if (newPassword !== confirm) {
+            setForgotError("Les deux mots de passe ne correspondent pas.");
+            return;
+          }
+          const data = await Api.post("/auth/reset-password", {
+            email: resetState.email,
+            code: resetState.code,
+            newPassword,
+          });
+          Toast.success(data.message || "Mot de passe modifié.");
+          document.getElementById("forgot-new-password").value = "";
+          document.getElementById("forgot-confirm-password").value = "";
+          document.getElementById("login-email").value = resetState.email;
+          resetState.code = "";
+          switchTab("login");
+        });
+      }
+
+      document.getElementById("forgot-code").addEventListener("input", function () {
+        this.value = this.value.replace(/\D/g, "").slice(0, 6);
+      });
+
       // Check URL hash on load
       if (location.hash === "#register") switchTab("register");
+      else if (location.hash === "#forgot") openForgot();
 
       document.getElementById("profile-photo").addEventListener("change", function () {
         const file = this.files && this.files[0];

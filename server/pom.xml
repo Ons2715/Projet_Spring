@@ -81,6 +81,12 @@
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
+        <!-- Envoi des emails (code de réinitialisation du mot de passe) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Tests : JUnit 5, Mockito, Spring Boot Test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -44,6 +44,14 @@ public interface ReservationRepository
 
     List<Reservation> findReservationsWithMoniteurByEleveId(Integer userId);
 
+    List<Reservation> findByMoniteurIdAndCodeValidation(Integer moniteurId, String codeValidation);
+
+    /** Verrou en écriture : empêche deux annulations simultanées de la même réservation. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Reservation r where r.id = :id")
+    java.util.Optional<Reservation> findByIdForUpdate(
+            @org.springframework.data.repository.query.Param("id") Integer id);
+
     interface BookingSlotView {
         Integer getId();
         LocalDateTime getDateReservation();

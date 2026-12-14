@@ -120,7 +120,7 @@ function getBookings() {
     const source = Array.isArray(apiBookingsCache) ? apiBookingsCache : [];
     return source
       .map(toMonitorBooking)
-      .filter((b) => b.statut !== "annulee")
+      .filter((b) => !isCancelledBookingStatus(b.statut))
       .filter((b) => b.date && b.time && b._id)
       .sort((a, b) => new Date(`${a.date}T${a.time}:00`) - new Date(`${b.date}T${b.time}:00`));
   }
@@ -297,11 +297,29 @@ function renderSelectedBooking(bookings) {
         <p>${escapeHtml(b.note||"Aucune note.")}</p>
       </div>
       <div class="monitor-booking-meta">
-        <span><strong>Statut :</strong> ${escapeHtml(b.statut || "reservee")}</span>
+        <span><strong>Statut :</strong> ${isApiMode() ? Finance.bookingBadge(b.statut || "reservee") : escapeHtml(b.statut || "reservee")}</span>
       </div>
       ${historyHtml}
-      ${b.statut !== "terminee" ? `<button class="btn btn-outline btn-sm" type="button" onclick="openCancelBookingModal('${b._id}')">Annuler la seance</button>` : ""}
+      ${renderMonitorBookingActions(b)}
     </article>`;
+}
+
+function renderMonitorBookingActions(b) {
+  if (!isApiMode()) {
+    return b.statut !== "terminee"
+      ? `<button class="btn btn-outline btn-sm" type="button" onclick="openCancelBookingModal('${b._id}')">Annuler la seance</button>`
+      : "";
+  }
+  if ((b.statut || "reservee") !== "reservee") return "";
+  const start = parseBookingDateTime(b);
+  const started = start <= new Date();
+  const validable = start - new Date() <= 60 * 60 * 1000 && new Date() - start <= 12 * 60 * 60 * 1000;
+  return `<div class="finance-actions" style="margin-top:14px;">
+    ${validable ? `<a class="btn btn-primary btn-sm" href="./validationSeance.html">Valider la presence</a>` : ""}
+    ${started
+      ? `<button class="btn btn-outline btn-sm" type="button" onclick="openAbsenceModal('${escapeAttribute(b._id)}')">Signaler une absence</button>`
+      : `<button class="btn btn-outline btn-sm" type="button" onclick="openCancelBookingModal('${escapeAttribute(b._id)}')">Annuler la seance</button>`}
+  </div>`;
 }
 
 function renderDayBookings(bookings) {
@@ -367,7 +385,43 @@ function closeCandidateWindow(event) {
 }
 function openCancelBookingModal(bookingId) {
   pendingMonitorCancelBookingId = bookingId;
+  const motif = document.getElementById("monitor-cancel-motif");
+  if (motif) motif.value = "";
+  const motifError = document.getElementById("monitor-cancel-motif-error");
+  if (motifError) motifError.hidden = true;
   document.getElementById("monitor-cancel-booking-modal").classList.add("open");
+}
+
+let pendingAbsenceBookingId = "";
+
+function openAbsenceModal(bookingId) {
+  pendingAbsenceBookingId = bookingId;
+  document.getElementById("monitor-absence-comment").value = "";
+  document.getElementById("monitor-absence-modal").classList.add("open");
+}
+
+function closeAbsenceModal() {
+  pendingAbsenceBookingId = "";
+  document.getElementById("monitor-absence-modal").classList.remove("open");
+}
+
+async function confirmAbsence() {
+  if (!pendingAbsenceBookingId) return;
+  const btn = document.getElementById("confirm-monitor-absence-btn");
+  btn.disabled = true;
+  try {
+    const result = await Api.post(`/annulations/reservations/${pendingAbsenceBookingId}/absence`, {
+      motif: document.getElementById("monitor-absence-comment").value.trim()
+    });
+    await refreshApiBookings();
+    renderAll();
+    Toast.success(`Absence enregistree. Indemnite creditee : ${Finance.money(result.indemniteMoniteur)}.`);
+    closeAbsenceModal();
+  } catch (error) {
+    Toast.error(error.message);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function closeCancelBookingModal() {
@@ -385,13 +439,20 @@ function confirmCancelBooking() {
 
 function cancelBooking(bookingId) {
   if (isApiMode()) {
-    Api.delete(`/bookings/${bookingId}`)
+    const motifInput = document.getElementById("monitor-cancel-motif");
+    const motif = motifInput ? motifInput.value.trim() : "";
+    if (!motif) {
+      document.getElementById("monitor-cancel-motif-error").hidden = false;
+      motifInput?.focus();
+      return;
+    }
+    Api.post(`/annulations/reservations/${bookingId}/moniteur`, { motif })
       .then(async () => {
         await refreshApiBookings();
         const hydrated = getBookings();
         if (!hydrated.some(b => b._id === selectedBookingId)) selectedBookingId = hydrated[0]?._id || "";
         renderAll();
-        Toast.success("Seance annulee.");
+        Toast.success("Seance annulee. Le candidat a ete notifie et sera rembourse.");
         closeCancelBookingModal();
       })
       .catch((error) => Toast.error(error.message));
@@ -449,6 +510,12 @@ document.getElementById("monitor-logout-link").addEventListener("click", () => A
 document.getElementById("close-monitor-cancel-booking-modal").addEventListener("click", closeCancelBookingModal);
 document.getElementById("cancel-monitor-cancel-booking-btn").addEventListener("click", closeCancelBookingModal);
 document.getElementById("confirm-monitor-cancel-booking-btn").addEventListener("click", confirmCancelBooking);
+document.getElementById("close-monitor-absence-modal").addEventListener("click", closeAbsenceModal);
+document.getElementById("cancel-monitor-absence-btn").addEventListener("click", closeAbsenceModal);
+document.getElementById("confirm-monitor-absence-btn").addEventListener("click", confirmAbsence);
+document.getElementById("monitor-absence-modal").addEventListener("click", function (event) {
+  if (event.target === this) closeAbsenceModal();
+});
 document.getElementById("monitor-cancel-booking-modal").addEventListener("click", function (event) {
   if (event.target === this) {
     closeCancelBookingModal();

@@ -14,12 +14,30 @@ body {
   flex-direction: column;
   gap: 24px;
   padding: 32px 24px;
-  background: linear-gradient(180deg, #0b1c30 0%, #132942 100%);
+  background: linear-gradient(180deg, var(--ink-900) 0%, var(--ink-800) 100%);
   color: #fff;
   position: sticky;
   top: 0;
   height: 100vh;
   overflow: hidden;
+  isolation: isolate;
+}
+
+/* Signature : ligne de marquage discontinue le long de la barre latérale */
+.client-sidebar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3px;
+  background: repeating-linear-gradient(180deg, rgba(220, 38, 38, 0.26) 0 22px, transparent 22px 40px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.client-sidebar :focus-visible {
+  outline-color: var(--primary);
 }
 
 .client-brand {
@@ -64,7 +82,7 @@ body {
 }
 
 .client-profile .text-muted {
-  color: #a8b5ca;
+  color: #adb2ba;
 }
 
 .client-profile-photo {
@@ -75,7 +93,7 @@ body {
   place-items: center;
   overflow: hidden;
   background: var(--primary);
-  color: var(--on-surface);
+  color: var(--on-primary);
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 800;
@@ -97,20 +115,44 @@ body {
 }
 
 .client-nav-link {
+  position: relative;
   display: block;
-  padding: 12px 14px;
+  padding: 11px 14px 11px 18px;
   border-radius: var(--radius);
-  color: #c8d3e3;
+  color: #c9cdd3;
   text-decoration: none;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 500;
   transition: var(--transition);
 }
 
-.client-nav-link:hover,
-.client-nav-link.active {
-  background: rgba(255, 177, 0, 0.16);
+.client-nav-link::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 3px;
+  height: 0;
+  border-radius: 3px;
+  background: var(--primary);
+  transform: translateY(-50%);
+  transition: height 0.22s var(--ease-out);
+}
+
+.client-nav-link:hover {
+  background: rgba(255, 255, 255, 0.06);
   color: #fff;
+}
+
+.client-nav-link.active {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+  font-weight: 600;
+}
+
+.client-nav-link.active::before {
+  height: 60%;
 }
 
 .client-sidebar-box {
@@ -135,7 +177,7 @@ body {
   align-items: center;
   gap: 10px;
   padding: 8px 4px;
-  color: #d8deeb;
+  color: #dcdfe4;
   text-decoration: none;
   font-size: 13px;
   font-weight: 600;
@@ -175,7 +217,7 @@ body {
 }
 
 .client-sidebar-box .text-muted {
-  color: #c8d3e3;
+  color: #ced2d8;
 }
 
 .client-main {
@@ -192,7 +234,32 @@ body {
 }
 
 .client-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--primary-dark);
+}
+
+/* petit tiret de marquage devant les sur-titres */
+.client-kicker::before {
+  content: "";
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+/* Apparition douce du contenu à l'ouverture d'un espace (candidat, moniteur, admin) */
+.client-main > * {
+  animation: shellRise 0.45s var(--ease-out) both;
+}
+.client-main > *:nth-child(2) { animation-delay: 0.05s; }
+.client-main > *:nth-child(3) { animation-delay: 0.1s; }
+.client-main > *:nth-child(n + 4) { animation-delay: 0.15s; }
+
+@keyframes shellRise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
 
 .client-summary-grid {
@@ -240,7 +307,7 @@ body {
   padding: 18px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
 }
 
 .history-date {
@@ -299,7 +366,7 @@ body {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: linear-gradient(135deg, #0b1c30 0%, #1f4063 100%);
+  background: linear-gradient(135deg, #1f2329 0%, #3a4049 100%);
   color: #fff;
   font-family: var(--font-display);
   font-size: 28px;
@@ -374,5 +441,72 @@ body {
   .history-item {
     gap: 14px;
     justify-items: start;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Finitions communes aux espaces candidat / moniteur / admin
+   --------------------------------------------------------------- */
+.client-main {
+  background: var(--surface);
+}
+
+.history-item {
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.history-item:hover {
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Tablette & téléphone : la navigation devient une barre défilante compacte */
+@media (max-width: 960px) {
+  .client-sidebar::after {
+    top: auto;
+    left: 0;
+    width: auto;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, rgba(220, 38, 38, 0.35) 0 22px, transparent 22px 40px);
+  }
+
+  .client-nav {
+    flex-direction: row;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin: 0 -4px;
+    scrollbar-width: none;
+  }
+
+  .client-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .client-nav-link {
+    flex: 0 0 auto;
+    padding: 9px 14px;
+    white-space: nowrap;
+  }
+
+  .client-nav-link::before {
+    left: 14px;
+    right: 14px;
+    top: auto;
+    bottom: 3px;
+    width: auto;
+    height: 2px !important;
+    transform: scaleX(0);
+    transition: transform 0.22s var(--ease-out);
+  }
+
+  .client-nav-link.active::before {
+    transform: scaleX(1);
+  }
+
+  .client-sidebar-footer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px 18px;
   }
 }

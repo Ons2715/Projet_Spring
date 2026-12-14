@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduCar - Valider une seance</title>
+  <link href="./shared.css" rel="stylesheet" />
+  <link href="./dashboardClient.css" rel="stylesheet" />
+  <link href="./dashboradMoniteur.css" rel="stylesheet" />
+  <link href="./finance.css" rel="stylesheet" />
+  <link href="./validation.css" rel="stylesheet" />
+</head>
+<body>
+  <div class="client-shell monitor-shell">
+    <aside class="client-sidebar">
+      <a class="client-brand" href="./index.html">Edu<span>Car</span></a>
+
+      <nav class="client-nav">
+        <a class="client-nav-link" href="./dashboradMoniteur.html">Planification</a>
+        <a class="client-nav-link active" href="./validationSeance.html">Valider une seance</a>
+        <a class="client-nav-link" href="./eleves.html">Candidats</a>
+        <a class="client-nav-link" href="./portefeuilleMoniteur.html">Mon portefeuille</a>
+      </nav>
+
+      <div class="client-sidebar-footer">
+        <a class="client-sidebar-footer-link" href="./profil_Moniteur.html">Profil</a>
+        <a class="client-sidebar-footer-link client-sidebar-footer-link-danger" href="./index.html" id="validation-logout-link">Deconnexion</a>
+      </div>
+    </aside>
+
+    <main class="client-main monitor-main">
+      <header class="client-topbar monitor-topbar">
+        <div>
+          <p class="client-kicker">Controle du voucher</p>
+          <h1 class="h2">Valider une seance</h1>
+          <p class="text-muted">Scannez le QR code du voucher du candidat ou saisissez son code de validation a 6 chiffres.</p>
+        </div>
+      </header>
+
+      <section class="validation-layout">
+        <section class="card">
+          <div class="card-body">
+            <div class="finance-tabs" role="tablist">
+              <button class="btn btn-outline btn-sm finance-tab active" type="button" data-mode="scan" role="tab">Scanner le QR code</button>
+              <button class="btn btn-outline btn-sm finance-tab" type="button" data-mode="code" role="tab">Saisir le code</button>
+            </div>
+
+            <div class="validation-panel" id="panel-scan">
+              <div class="scanner-frame" id="scanner-frame">
+                <video id="scanner-video" playsinline muted></video>
+                <div class="scanner-overlay" aria-hidden="true"><span></span></div>
+                <div class="scanner-placeholder" id="scanner-placeholder">
+                  <strong>Camera inactive</strong>
+                  <p>Autorisez l'acces a la camera puis placez le QR code du voucher dans le cadre.</p>
+                </div>
+              </div>
+              <div class="validation-actions">
+                <button class="btn btn-primary" type="button" id="start-scan-btn">Activer la camera</button>
+                <button class="btn btn-ghost" type="button" id="stop-scan-btn" hidden>Arreter</button>
+                <label class="btn btn-outline" for="qr-photo-input">Importer une photo du QR</label>
+                <input id="qr-photo-input" type="file" accept="image/*" capture="environment" hidden />
+              </div>
+              <p class="form-hint" id="scanner-status">La camera n'est utilisee que pendant le scan.</p>
+            </div>
+
+            <div class="validation-panel" id="panel-code" hidden>
+              <form id="code-form" class="validation-code-form" autocomplete="off">
+                <label class="form-label" for="code-input">Code de validation (sur le voucher)</label>
+                <input class="form-input validation-code-input" id="code-input" inputmode="numeric" maxlength="7"
+                       placeholder="123 456" pattern="[0-9 ]{6,7}" required />
+                <button class="btn btn-primary btn-lg" type="submit" id="code-submit">Valider la seance</button>
+              </form>
+            </div>
+
+            <div id="validation-result" class="validation-result" hidden></div>
+          </div>
+        </section>
+
+        <aside class="card">
+          <div class="card-body">
+            <div class="section-header">
+              <div>
+                <p class="client-kicker">Aujourd'hui</p>
+                <h2 class="h3">Seances du jour</h2>
+              </div>
+              <span class="badge badge-primary" id="today-count">0</span>
+            </div>
+            <div class="history-list" id="today-list"></div>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="validationSeance.js"></script>
+</body>
+</html>

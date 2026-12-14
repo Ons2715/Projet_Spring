@@ -6,6 +6,7 @@
     <title>EduCar - Dashboard Client</title>
     <link rel="stylesheet" href="shared.css" />
     <link rel="stylesheet" href="dashboardClient.css" />
+    <link rel="stylesheet" href="finance.css" />
   </head>
   <body>
     <div class="client-shell">
@@ -71,7 +72,7 @@
             <div class="section-header">
               <div>
                 <p class="client-kicker">Notifications</p>
-                <h2 class="h3">Seances annulées</h2>
+                <h2 class="h3">Mes notifications</h2>
               </div>
               <span class="badge badge-accent" id="client-notification-count">0</span>
             </div>
@@ -93,9 +94,43 @@
             <div class="history-list" id="client-history-list"></div>
           </div>
         </section>
+
+        <section class="card" id="client-refunds-card">
+          <div class="card-body">
+            <div class="section-header">
+              <div>
+                <p class="client-kicker">Remboursements</p>
+                <h2 class="h3">Historique des remboursements</h2>
+              </div>
+              <span class="badge badge-primary" id="client-refund-count">0</span>
+            </div>
+            <p class="finance-note" id="client-cancel-policy"></p>
+            <div class="admin-table-wrap">
+              <div id="client-refund-list"></div>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
+
+    <div class="modal-overlay" id="client-cancel-modal">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 class="modal-title">Annuler la seance</h2>
+          <button class="btn btn-ghost btn-icon" type="button" id="close-client-cancel-modal" aria-label="Fermer">x</button>
+        </div>
+        <div id="client-cancel-content">
+          <p class="text-muted">Calcul en cours...</p>
+        </div>
+        <div class="finance-modal-actions">
+          <button class="btn btn-danger" type="button" id="confirm-client-cancel-btn" disabled>Confirmer l'annulation</button>
+          <button class="btn btn-ghost" type="button" id="back-client-cancel-btn">Retour</button>
+        </div>
+      </div>
+    </div>
+
     <script src="shared.js"></script>
+    <script src="clientAnnulations.js"></script>
     <script>
       /// Dashboard client script
       const BOOKINGS_KEY = "EduCar_client_bookings";
@@ -147,6 +182,8 @@
 
         return {
           serverId: raw.id ?? raw.serverId ?? null,
+          statut: raw.statut || "",
+          prix: raw.prix_seance ?? null,
           date,
           time,
           duration,
@@ -200,9 +237,8 @@
           try {
             const rows = await Api.get("/bookings/me");
             renderCancellationNotifications(rows);
-            bookings = Array.isArray(rows)
-              ? rows.filter((row) => row.statut !== "annulee").map(toHistoryBooking)
-              : [];
+            // Toutes les seances (y compris annulees / absences) avec leur statut
+            bookings = Array.isArray(rows) ? rows.map(toHistoryBooking) : [];
           } catch (error) {
             Toast.error(error.message || "Impossible de charger l'historique.");
             bookings = [];
@@ -227,6 +263,10 @@
           const monthLabel = normalizeMonthLabel(dt);
           const badgeClass = dt < now ? "badge-success" : "badge-primary";
           const badgeLabel = dt < now ? "Terminee" : "A venir";
+          const isFutureReserved = booking.serverId && booking.statut === "reservee" && dt > now;
+          const statusBadge = booking.statut && booking.statut !== "reservee"
+            ? Finance.bookingBadge(booking.statut)
+            : `<span class="badge ${badgeClass}">${badgeLabel}</span>`;
           return `
             <article class="history-item">
               <div class="history-date">
@@ -234,10 +274,14 @@
                 <small>${escapeHtml(monthLabel)}</small>
               </div>
               <div class="history-content">
-                <h3>${escapeHtml(booking.typeLabel || "Seance")}</h3>
+                <h3>${escapeHtml(booking.typeLabel || "Seance")} - ${escapeHtml(booking.time)}</h3>
                 <p>Emplacement : ${escapeHtml(booking.place || "Non renseigne")}</p>
+                ${booking.prix != null ? `<p>Prix : ${Finance.money(booking.prix)}</p>` : ""}
               </div>
-              <span class="badge ${badgeClass}">${badgeLabel}</span>
+              <div class="finance-actions">
+                ${statusBadge}
+                ${isFutureReserved ? `<button class="btn btn-outline btn-sm" type="button" onclick="openClientCancel(${Number(booking.serverId)})">Annuler la seance</button>` : ""}
+              </div>
             </article>`;
         }).join("");
       }
@@ -248,8 +292,14 @@
         const count = document.getElementById("client-notification-count");
         if (!card || !list || !count) return;
 
+        // Notifications serveur (annulations, remboursements, absences) si disponibles
+        if (hasApiSession() && typeof loadServerNotifications === "function") {
+          loadServerNotifications();
+          return;
+        }
+
         const cancelled = Array.isArray(rows)
-          ? rows.filter((row) => row.statut === "annulee").map(toHistoryBooking)
+          ? rows.filter((row) => isCancelledBookingStatus(row.statut)).map(toHistoryBooking)
           : [];
 
         count.textContent = String(cancelled.length);
