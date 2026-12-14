@@ -7,6 +7,7 @@
   <link href="./shared.css" rel="stylesheet" />
   <link href="./dashboardClient.css" rel="stylesheet" />
   <link href="./dashboradMoniteur.css" rel="stylesheet" />
+  <link href="./finance.css" rel="stylesheet" />
 </head>
 <body>
   <div class="client-shell monitor-shell">
@@ -16,6 +17,8 @@
       <nav class="client-nav">
         <a class="client-nav-link active" href="./dashboradMoniteur.html">Planification</a>
         <a class="client-nav-link" href="./eleves.html">Candidats</a>
+        <a class="client-nav-link" href="./validationSeance.html">Valider une seance</a>
+        <a class="client-nav-link" href="./portefeuilleMoniteur.html">Mon portefeuille</a>
       </nav>
 
       <div class="client-sidebar-footer">
@@ -85,10 +88,35 @@
         <button class="btn btn-ghost btn-icon" type="button" id="close-monitor-cancel-booking-modal" aria-label="Fermer">x</button>
       </div>
       <div class="reclamation-form">
-        <p class="text-muted">Voulez-vous vraiment annuler cette seance ? Le candidat ne la verra plus dans son planning.</p>
+        <p class="text-muted">Voulez-vous vraiment annuler cette seance ? Le candidat sera notifie et rembourse integralement. Aucune indemnite ne vous sera attribuee.</p>
+        <div class="form-group">
+          <label class="form-label" for="monitor-cancel-motif">Motif de l'annulation (obligatoire)</label>
+          <textarea class="form-textarea" id="monitor-cancel-motif" maxlength="1000" required placeholder="Ex : urgence familiale, panne du vehicule..."></textarea>
+          <p class="form-error" id="monitor-cancel-motif-error" hidden>Veuillez saisir le motif de l'annulation.</p>
+        </div>
         <div class="planning-actions">
           <button class="btn btn-primary" type="button" id="confirm-monitor-cancel-booking-btn">Confirmer l'annulation</button>
           <button class="btn btn-ghost" type="button" id="cancel-monitor-cancel-booking-btn">Retour</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="monitor-absence-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Signaler une absence</h2>
+        <button class="btn btn-ghost btn-icon" type="button" id="close-monitor-absence-modal" aria-label="Fermer">x</button>
+      </div>
+      <div class="reclamation-form">
+        <p class="text-muted">Confirmez-vous que le candidat ne s'est pas presente a cette seance ? Aucun remboursement ne lui sera accorde et l'indemnite vous sera creditee.</p>
+        <div class="form-group">
+          <label class="form-label" for="monitor-absence-comment">Commentaire (facultatif)</label>
+          <textarea class="form-textarea" id="monitor-absence-comment" maxlength="1000" placeholder="Ex : attendu 20 minutes, candidat injoignable."></textarea>
+        </div>
+        <div class="planning-actions">
+          <button class="btn btn-primary" type="button" id="confirm-monitor-absence-btn">Confirmer l'absence</button>
+          <button class="btn btn-ghost" type="button" id="cancel-monitor-absence-btn">Retour</button>
         </div>
       </div>
     </div>

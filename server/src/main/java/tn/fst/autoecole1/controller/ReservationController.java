@@ -10,6 +10,9 @@ import tn.fst.autoecole1.repository.MoniteurRepository;
 import tn.fst.autoecole1.repository.ReservationRepository;
 import tn.fst.autoecole1.service.AuthSessionService;
 import tn.fst.autoecole1.service.VoucherPdfService;
+import tn.fst.autoecole1.service.CurrentUserService;
+import tn.fst.autoecole1.service.GestionAnnulationService;
+import tn.fst.autoecole1.service.PaiementSeanceService;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -39,18 +42,27 @@ public class ReservationController {
     private final MoniteurRepository moniteurRepository;
     private final AuthSessionService authSessionService;
     private final VoucherPdfService voucherPdfService;
+    private final PaiementSeanceService paiementSeanceService;
+    private final GestionAnnulationService gestionAnnulationService;
+    private final CurrentUserService currentUserService;
 
     public ReservationController(
             ReservationRepository reservationRepository,
             EleveRepository eleveRepository,
             MoniteurRepository moniteurRepository,
             AuthSessionService authSessionService,
-            VoucherPdfService voucherPdfService) {
+            VoucherPdfService voucherPdfService,
+            PaiementSeanceService paiementSeanceService,
+            GestionAnnulationService gestionAnnulationService,
+            CurrentUserService currentUserService) {
         this.reservationRepository = reservationRepository;
         this.eleveRepository = eleveRepository;
         this.moniteurRepository = moniteurRepository;
         this.authSessionService = authSessionService;
         this.voucherPdfService = voucherPdfService;
+        this.paiementSeanceService = paiementSeanceService;
+        this.gestionAnnulationService = gestionAnnulationService;
+        this.currentUserService = currentUserService;
     }
 
     @GetMapping
@@ -158,6 +170,8 @@ public class ReservationController {
         reservation.setStatut(StatutReservation.reservee);
 
         Reservation saved = reservationRepository.saveAndFlush(reservation);
+        // Prix calculé côté serveur + paiement initial (passerelle active ; refus => rollback de la réservation)
+        paiementSeanceService.payerReservation(saved);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved));
     }
 
@@ -229,10 +243,18 @@ public class ReservationController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("error", "Vous ne pouvez pas modifier cette réservation."));
         }
+        if (reservation.getStatut() != StatutReservation.reservee) {
+            return conflict("Cette réservation est annulée ou clôturée : elle ne peut plus être modifiée.");
+        }
 
         String validationError = validateRequest(request);
         if (validationError != null) {
             return ResponseEntity.badRequest().body(Map.of("error", validationError));
+        }
+        if (reservation.getPrixSeance() != null
+                && !parseDuration(request.duration).equals(reservation.getDureeMinutes())) {
+            return conflict("La durée d'une séance payée ne peut pas être modifiée : "
+                    + "annulez-la puis réservez une nouvelle séance.");
         }
         Eleve eleve = reservation.getEleve();
         if (eleve.getFormation() == null) {
@@ -259,28 +281,18 @@ public class ReservationController {
         return ResponseEntity.ok(toResponse(reservationRepository.saveAndFlush(reservation)));
     }
 
+    /**
+     * Ancienne route d'annulation du candidat : la réservation n'est plus supprimée
+     * (traçabilité financière), elle suit les règles d'annulation candidat
+     * (calcul du remboursement côté serveur). Non transactionnelle : voir GestionAnnulationService.
+     */
     @DeleteMapping("/{id}")
-    @Transactional
     public ResponseEntity<?> deleteBooking(
             @PathVariable Integer id,
             @RequestHeader(value = "Authorization", required = false)
             String authorization) {
-        Integer userId = getUserId(authorization);
-        if (userId == null) {
-            return unauthorized();
-        }
-
-        Reservation reservation = reservationRepository.findById(id).orElse(null);
-        if (reservation == null) {
-            return ResponseEntity.notFound().build();
-        }
-        if (!reservation.getEleve().getId().equals(userId)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("error", "Vous ne pouvez pas annuler cette réservation."));
-        }
-
-        reservationRepository.delete(reservation);
-        return ResponseEntity.noContent().build();
+        Utilisateur utilisateur = currentUserService.requireUser(authorization);
+        return ResponseEntity.ok(gestionAnnulationService.annulerParCandidat(utilisateur, id));
     }
 
     private String validateRequest(CreateBookingRequest request) {
@@ -343,7 +355,8 @@ public class ReservationController {
         return reservations.stream()
                 .filter(reservation -> ignoredReservationId == null
                         || !ignoredReservationId.equals(reservation.getId()))
-                .filter(reservation -> reservation.getStatut() != StatutReservation.annulee)
+                .filter(reservation -> reservation.getStatut() == null
+                        || !reservation.getStatut().libereCreneau())
                 .anyMatch(reservation -> {
                     LocalDateTime existingStart = reservation.getDateReservation();
                     if (existingStart == null) {
@@ -410,6 +423,9 @@ public class ReservationController {
                 : reservation.getStatut().name());
         response.put("adresse_depart", reservation.getAdresseDepart());
         response.put("note", reservation.getNoteClient());
+        response.put("prix_seance", reservation.getPrixSeance());
+        response.put("date_validation", reservation.getDateValidation());
+        response.put("mode_validation", reservation.getModeValidation());
 
         Moniteur monitor = reservation.getMoniteur();
         if (monitor != null) {

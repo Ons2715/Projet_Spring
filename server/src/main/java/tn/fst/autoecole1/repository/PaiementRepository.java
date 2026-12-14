@@ -9,9 +9,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 public interface PaiementRepository extends JpaRepository<Paiement, Integer> {
     List<Paiement> findByTrancheIdOrderByDatePaiement(Integer trancheId);
+
+    /** Paiement initial d'une réservation (au plus un, contrainte d'unicité). */
+    Optional<Paiement> findByReservationId(Integer reservationId);
 
     /** Somme des paiements d'une tranche ayant exactement ce statut. */
     @Query("select coalesce(sum(p.montant), 0) from Paiement p where p.tranche.id = :id and p.statut = :statut")

@@ -1,5 +1,5 @@
 .Leçons-main {
-  background: linear-gradient(180deg, #f8f9ff 0%, #f2f6ff 100%);
+  background: linear-gradient(180deg, #f8f8f9 0%, #f4f4f6 100%);
 }
 
 .Leçons-layout {
@@ -74,8 +74,8 @@
 
 .Leçon-row:hover,
 .Leçon-row.active {
-  border-color: #7ac943;
-  background: linear-gradient(180deg, #f3ffe8 0%, #eef9e7 100%);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .Leçon-row-title {

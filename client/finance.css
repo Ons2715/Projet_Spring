@@ -1,0 +1,92 @@
+/* Annulations, remboursements et portefeuilles : reutilise les variables de shared.css */
+.finance-breakdown {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 20px;
+  padding: 16px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--surface-low);
+}
+.finance-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+}
+.finance-row span { color: var(--on-surface-muted); }
+.finance-row strong { font-family: var(--font-display); }
+.finance-row.finance-total {
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 16px;
+}
+.finance-row.finance-total strong { color: var(--success); }
+.finance-row.finance-fee strong { color: var(--danger); }
+.finance-note {
+  font-size: 12.5px;
+  color: var(--on-surface-muted);
+  line-height: 1.5;
+}
+.finance-sim-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.finance-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+.finance-stat {
+  padding: 18px 20px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: #fff;
+}
+.finance-stat small {
+  display: block;
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.finance-stat strong {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 24px;
+}
+.finance-stat.finance-stat-main strong { color: var(--success); }
+.finance-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.finance-tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.finance-section { display: grid; gap: 18px; }
+.finance-section[hidden] { display: none; }
+.finance-table td small { display: block; color: var(--on-surface-muted); font-size: 12px; }
+.finance-amount-credit { color: var(--success); font-weight: 700; white-space: nowrap; }
+.finance-amount-debit { color: var(--danger); font-weight: 700; white-space: nowrap; }
+.finance-empty {
+  padding: 22px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--on-surface-muted);
+  text-align: center;
+}
+.finance-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.finance-modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.history-item .finance-actions { margin-left: auto; align-items: center; }

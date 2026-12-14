@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EduCar - Finances</title>
+    <link rel="stylesheet" href="shared.css" />
+    <link rel="stylesheet" href="dashboardClient.css" />
+    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="finance.css" />
+  </head>
+  <body>
+    <div class="client-shell">
+      <aside class="client-sidebar">
+        <a class="client-brand" href="./index.html">Edu<span>Car</span></a>
+        <nav class="client-nav">
+          <a class="client-nav-link" href="./adminUsers.html">Utilisateurs</a>
+          <a class="client-nav-link" href="./adminReclamations.html">Reclamations</a>
+          <a class="client-nav-link active" href="./adminFinances.html">Finances</a>
+        </nav>
+        <div class="client-sidebar-footer">
+          <a class="client-sidebar-footer-link client-sidebar-footer-link-danger" href="./index.html" id="admin-logout-link">Deconnexion</a>
+        </div>
+      </aside>
+
+      <main class="client-main admin-main">
+        <header class="client-topbar">
+          <div>
+            <p class="client-kicker">Administration</p>
+            <h1 class="h2">Annulations, remboursements et portefeuilles</h1>
+            <p class="text-muted">Suivi des annulations, des remboursements candidats, des indemnites et des versements aux moniteurs. <span id="admin-gateway-tag"></span></p>
+          </div>
+        </header>
+
+        <section class="finance-stats">
+          <div class="finance-stat"><small>Annulations</small><strong id="stat-cancellations">-</strong></div>
+          <div class="finance-stat"><small>Remboursements en attente / echec</small><strong id="stat-refunds-pending">-</strong></div>
+          <div class="finance-stat"><small>Total rembourse</small><strong id="stat-refunded">-</strong></div>
+          <div class="finance-stat finance-stat-main"><small>Total du aux moniteurs</small><strong id="stat-due">-</strong></div>
+        </section>
+
+        <section class="card">
+          <div class="card-body">
+            <div class="finance-tabs" role="tablist">
+              <button class="btn btn-outline btn-sm finance-tab active" type="button" data-tab="annulations">Annulations</button>
+              <button class="btn btn-outline btn-sm finance-tab" type="button" data-tab="remboursements">Remboursements</button>
+              <button class="btn btn-outline btn-sm finance-tab" type="button" data-tab="portefeuilles">Portefeuilles moniteurs</button>
+              <button class="btn btn-outline btn-sm finance-tab" type="button" data-tab="versements">Versements</button>
+            </div>
+
+            <div class="finance-section" id="tab-annulations">
+              <div class="admin-toolbar">
+                <h2 class="h3">Toutes les annulations</h2>
+                <select class="form-select admin-role-filter" id="cancel-filter">
+                  <option value="">Tous les cas</option>
+                  <option value="CANDIDAT">Annulees par le candidat</option>
+                  <option value="MONITEUR">Annulees par le moniteur</option>
+                  <option value="ABSENCE">Absences</option>
+                </select>
+              </div>
+              <div class="admin-table-wrap" id="cancellations-table"></div>
+            </div>
+
+            <div class="finance-section" id="tab-remboursements" hidden>
+              <div class="admin-toolbar">
+                <h2 class="h3">Remboursements</h2>
+                <select class="form-select admin-role-filter" id="refund-filter">
+                  <option value="">Tous les statuts</option>
+                  <option value="EN_ATTENTE">En attente</option>
+                  <option value="EFFECTUE">Effectues</option>
+                  <option value="ECHEC">Echecs</option>
+                </select>
+              </div>
+              <div class="admin-table-wrap" id="refunds-table"></div>
+            </div>
+
+            <div class="finance-section" id="tab-portefeuilles" hidden>
+              <h2 class="h3">Soldes des portefeuilles</h2>
+              <div class="admin-table-wrap" id="wallets-table"></div>
+              <div id="wallet-detail"></div>
+            </div>
+
+            <div class="finance-section" id="tab-versements" hidden>
+              <h2 class="h3">Historique des versements</h2>
+              <div class="admin-table-wrap" id="payouts-table"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-overlay" id="payout-modal">
+      <div class="modal admin-user-modal">
+        <div class="modal-header">
+          <h2 class="modal-title">Enregistrer un versement</h2>
+          <button class="btn btn-ghost btn-icon" type="button" id="close-payout-modal" aria-label="Fermer">x</button>
+        </div>
+        <form class="admin-form" id="payout-form">
+          <p class="text-muted" id="payout-monitor-label"></p>
+          <div class="form-group">
+            <label class="form-label" for="payout-amount">Montant verse (DT)</label>
+            <input class="form-input" id="payout-amount" type="number" min="0.01" step="0.01" required />
+            <p class="form-hint" id="payout-hint"></p>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="payout-reference">Reference (virement, cheque...)</label>
+            <input class="form-input" id="payout-reference" type="text" maxlength="100" placeholder="Generee automatiquement si vide" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="payout-description">Description</label>
+            <textarea class="form-textarea" id="payout-description" placeholder="Ex : versement des indemnites de janvier"></textarea>
+          </div>
+          <div class="admin-form-actions">
+            <button class="btn btn-primary" type="submit" id="payout-submit">Enregistrer le versement</button>
+            <button class="btn btn-ghost" type="button" id="cancel-payout-modal">Annuler</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="manual-refund-modal">
+      <div class="modal admin-user-modal">
+        <div class="modal-header">
+          <h2 class="modal-title">Confirmer un remboursement manuel</h2>
+          <button class="btn btn-ghost btn-icon" type="button" id="close-manual-refund-modal" aria-label="Fermer">x</button>
+        </div>
+        <form class="admin-form" id="manual-refund-form">
+          <p class="text-muted">A utiliser uniquement si le remboursement a reellement ete effectue hors passerelle (especes, virement manuel).</p>
+          <div class="form-group">
+            <label class="form-label" for="manual-refund-reference">Reference de la transaction</label>
+            <input class="form-input" id="manual-refund-reference" type="text" maxlength="100" required />
+          </div>
+          <div class="admin-form-actions">
+            <button class="btn btn-primary" type="submit">Confirmer</button>
+            <button class="btn btn-ghost" type="button" id="cancel-manual-refund-modal">Annuler</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="shared.js"></script>
+    <script src="adminFinances.js"></script>
+  </body>
+</html>

@@ -23,4 +23,12 @@ public class AuthSessionService {
         }
         return sessions.get(token);
     }
+
+    /** Supprime toutes les sessions d'un utilisateur (ex. après changement de mot de passe). */
+    public void invalidateUserSessions(Integer userId) {
+        if (userId == null) {
+            return;
+        }
+        sessions.values().removeIf(userId::equals);
+    }
 }

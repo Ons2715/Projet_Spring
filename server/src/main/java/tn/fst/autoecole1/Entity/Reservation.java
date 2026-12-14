@@ -9,6 +9,9 @@ import tn.fst.autoecole1.Entity.Enum.StatutReservation;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity @Table(name = "reservations")
@@ -34,9 +37,23 @@ public class Reservation {
     @Column(name = "adresse_depart", columnDefinition = "TEXT")
     private String adresseDepart;
 
+    // VARCHAR (et non ENUM MySQL) pour pouvoir ajouter des statuts sans casser la base
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(nullable = false, length = 30)
     private StatutReservation statut = StatutReservation.reservee;
+
+    /** Prix de la séance figé au moment de la réservation (calculé côté serveur). */
+    @Column(name = "prix_seance", precision = 10, scale = 2)
+    private BigDecimal prixSeance;
+
+    /** Date à laquelle le moniteur a validé la présence (scan du QR ou saisie du code). */
+    @Column(name = "date_validation")
+    private LocalDateTime dateValidation;
+
+    /** "QR" ou "CODE". */
+    @Column(name = "mode_validation", length = 10)
+    private String modeValidation;
 
     @Column(name = "note_client", columnDefinition = "TEXT")
     private String noteClient;

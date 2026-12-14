@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduCar - Mon portefeuille</title>
+  <link href="./shared.css" rel="stylesheet" />
+  <link href="./dashboardClient.css" rel="stylesheet" />
+  <link href="./dashboradMoniteur.css" rel="stylesheet" />
+  <link href="./admin.css" rel="stylesheet" />
+  <link href="./finance.css" rel="stylesheet" />
+</head>
+<body>
+  <div class="client-shell monitor-shell">
+    <aside class="client-sidebar">
+      <a class="client-brand" href="./index.html">Edu<span>Car</span></a>
+
+      <nav class="client-nav">
+        <a class="client-nav-link" href="./dashboradMoniteur.html">Planification</a>
+        <a class="client-nav-link" href="./eleves.html">Candidats</a>
+        <a class="client-nav-link" href="./validationSeance.html">Valider une seance</a>
+        <a class="client-nav-link active" href="./portefeuilleMoniteur.html">Mon portefeuille</a>
+      </nav>
+
+      <div class="client-sidebar-footer">
+        <a class="client-sidebar-footer-link" href="./profil_Moniteur.html">Profil</a>
+        <a class="client-sidebar-footer-link client-sidebar-footer-link-danger" href="./index.html" id="wallet-logout-link">Deconnexion</a>
+      </div>
+    </aside>
+
+    <main class="client-main monitor-main">
+      <header class="client-topbar monitor-topbar">
+        <div>
+          <p class="client-kicker">Portefeuille</p>
+          <h1 class="h2">Mon portefeuille</h1>
+          <p class="text-muted">Indemnites dues par l'auto-ecole suite aux annulations tardives et absences de candidats, et versements recus.</p>
+        </div>
+      </header>
+
+      <section class="finance-stats">
+        <div class="finance-stat finance-stat-main"><small>Solde du</small><strong id="wallet-balance">-</strong></div>
+        <div class="finance-stat"><small>Total des indemnites</small><strong id="wallet-credited">-</strong></div>
+        <div class="finance-stat"><small>Total verse</small><strong id="wallet-paid">-</strong></div>
+      </section>
+
+      <section class="card">
+        <div class="card-body finance-section">
+          <div class="section-header">
+            <div>
+              <p class="client-kicker">Indemnites</p>
+              <h2 class="h3">Indemnites recues</h2>
+            </div>
+            <span class="badge badge-primary" id="wallet-indemnity-count">0</span>
+          </div>
+          <div class="admin-table-wrap" id="wallet-indemnities"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-body finance-section">
+          <div class="section-header">
+            <div>
+              <p class="client-kicker">Mouvements</p>
+              <h2 class="h3">Historique des transactions</h2>
+            </div>
+          </div>
+          <div class="admin-table-wrap" id="wallet-transactions"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="portefeuilleMoniteur.js"></script>
+</body>
+</html>
