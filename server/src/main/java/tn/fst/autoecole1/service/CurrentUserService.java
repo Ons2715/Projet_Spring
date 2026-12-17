@@ -46,6 +46,15 @@ public class CurrentUserService {
         return utilisateur;
     }
 
+    /** Accès autorisé à l'administrateur et aux moniteurs. */
+    public Utilisateur requireAdminOuMoniteur(String authorization) {
+        Utilisateur utilisateur = requireUser(authorization);
+        if (utilisateur.getRole() != Role.admin && utilisateur.getRole() != Role.moniteur) {
+            throw new BusinessException("Accès réservé à l'administrateur et aux moniteurs.", HttpStatus.FORBIDDEN);
+        }
+        return utilisateur;
+    }
+
     private String messageRole(Role role) {
         return switch (role) {
             case admin -> "Accès réservé à l'administrateur.";

@@ -29,7 +29,7 @@ public class InscriptionExamen {
     private LocalDateTime dateInscription;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "VARCHAR(30)")
     private StatutInscriptionExamen statut = StatutInscriptionExamen.inscrite;
 
     @Column(precision = 5, scale = 2)
@@ -37,4 +37,22 @@ public class InscriptionExamen {
 
     @Column(columnDefinition = "TEXT")
     private String remarque;
+
+    /** Date de la (dernière) demande du candidat ; null pour les inscriptions antérieures aux demandes. */
+    @Column(name = "date_demande")
+    private LocalDateTime dateDemande;
+
+    /** Au-delà de cette date, la demande ne peut plus être confirmée. */
+    @Column(name = "date_limite_reponse")
+    private LocalDateTime dateLimiteReponse;
+
+    @Column(name = "date_reponse")
+    private LocalDateTime dateReponse;
+
+    @Column(name = "motif_refus", columnDefinition = "TEXT")
+    private String motifRefus;
+
+    /** Utilisateur (admin ou moniteur) ayant répondu à la demande. */
+    @Column(name = "repondu_par_id")
+    private Integer reponduParId;
 }

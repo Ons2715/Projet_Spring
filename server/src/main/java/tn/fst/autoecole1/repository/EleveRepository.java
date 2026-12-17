@@ -14,6 +14,11 @@ import java.util.Optional;
 public interface EleveRepository extends JpaRepository<Eleve, Integer> {
     List<Eleve> findByFormationId(Integer formationId);
 
+    /** Verrou en écriture : sérialise les demandes d'examen d'un même candidat. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Eleve e where e.id = :eleveId")
+    Optional<Eleve> findByIdForUpdate(@Param("eleveId") Integer eleveId);
+
     @Query("select e from Eleve e left join fetch e.formation where e.id = :eleveId")
     Optional<Eleve> findByIdWithFormation(@Param("eleveId") Integer eleveId);
 

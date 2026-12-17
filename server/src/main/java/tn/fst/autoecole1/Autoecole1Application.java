@@ -8,6 +8,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.domain.Sort;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -24,6 +25,7 @@ import tn.fst.autoecole1.repository.MoniteurRepository;
 import tn.fst.autoecole1.repository.UtilisateurRepository;
 
 @SpringBootApplication
+@EnableScheduling
 public class Autoecole1Application {
 
     public static void main(String[] args) {

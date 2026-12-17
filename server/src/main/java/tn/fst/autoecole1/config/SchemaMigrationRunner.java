@@ -17,6 +17,8 @@ import java.util.Map;
  * Chaque étape est idempotente : elle vérifie information_schema avant d'agir.
  *  - reservations.statut : ENUM MySQL -> VARCHAR(30) (nouveaux statuts d'annulation / absence)
  *  - paiements.tranche_id : NOT NULL -> NULL (paiement d'une séance sans tranche de formation)
+ *  - inscriptions_examens.statut : ENUM MySQL -> VARCHAR(30) (demandes en_attente / refusee / expiree)
+ *  - inscriptions_examens : colonnes des demandes d'examen, si ddl-auto ne les a pas créées
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -46,6 +48,32 @@ public class SchemaMigrationRunner implements ApplicationRunner {
         if (tranche != null && "NO".equalsIgnoreCase(String.valueOf(tranche.get("IS_NULLABLE")))) {
             jdbcTemplate.execute("ALTER TABLE paiements MODIFY COLUMN tranche_id INT NULL");
             LOG.info("Migration : paiements.tranche_id rendu nullable.");
+        }
+
+        migrerInscriptionsExamens();
+    }
+
+    private void migrerInscriptionsExamens() {
+        Map<String, Object> statut = column("inscriptions_examens", "statut");
+        if (statut == null) {
+            return; // table absente
+        }
+        if ("enum".equalsIgnoreCase(String.valueOf(statut.get("DATA_TYPE")))) {
+            jdbcTemplate.execute("ALTER TABLE inscriptions_examens "
+                    + "MODIFY COLUMN statut VARCHAR(30) NOT NULL DEFAULT 'inscrite'");
+            LOG.info("Migration : inscriptions_examens.statut converti en VARCHAR(30).");
+        }
+        ajouterColonneSiAbsente("inscriptions_examens", "date_demande", "DATETIME(6) NULL");
+        ajouterColonneSiAbsente("inscriptions_examens", "date_limite_reponse", "DATETIME(6) NULL");
+        ajouterColonneSiAbsente("inscriptions_examens", "date_reponse", "DATETIME(6) NULL");
+        ajouterColonneSiAbsente("inscriptions_examens", "motif_refus", "TEXT NULL");
+        ajouterColonneSiAbsente("inscriptions_examens", "repondu_par_id", "INT NULL");
+    }
+
+    private void ajouterColonneSiAbsente(String table, String colonne, String definition) {
+        if (column(table, colonne) == null) {
+            jdbcTemplate.execute("ALTER TABLE " + table + " ADD COLUMN " + colonne + " " + definition);
+            LOG.info("Migration : colonne {}.{} ajoutée.", table, colonne);
         }
     }
 
