@@ -4,6 +4,7 @@ import tn.fst.autoecole1.Entity.Enum.StatutReclamation;
 import tn.fst.autoecole1.Entity.Reclamation;
 import tn.fst.autoecole1.Entity.Reservation;
 import tn.fst.autoecole1.Entity.Utilisateur;
+import tn.fst.autoecole1.Entity.Enum.Role;
 import tn.fst.autoecole1.repository.ReclamationRepository;
 import tn.fst.autoecole1.repository.ReservationRepository;
 import tn.fst.autoecole1.repository.UtilisateurRepository;
@@ -90,7 +91,10 @@ public class ReclamationController {
         reclamation.setRaison(request.raison.trim());
         reclamation.setStatut(StatutReclamation.nouvelle);
 
-        if (request.reservationRef != null) {
+        if (request.reservationRef == null || request.reservationRef.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Une réservation est nécessaire pour identifier la personne concernée."));
+        }
+        {
             Matcher matcher = RESERVATION_REFERENCE.matcher(request.reservationRef.trim());
             if (matcher.matches()) {
                 Integer reservationId;
@@ -107,11 +111,21 @@ public class ReclamationController {
                     return ResponseEntity.badRequest()
                             .body(Map.of("error", "Réservation introuvable."));
                 }
-                if (!reservation.getEleve().getId().equals(utilisateur.getId())) {
+                Utilisateur personneConcernee;
+                if (utilisateur.getRole() == Role.eleve
+                        && reservation.getEleve().getId().equals(utilisateur.getId())) {
+                    personneConcernee = reservation.getMoniteur().getUtilisateur();
+                } else if (utilisateur.getRole() == Role.moniteur
+                        && reservation.getMoniteur().getId().equals(utilisateur.getId())) {
+                    personneConcernee = reservation.getEleve().getUtilisateur();
+                } else {
                     return ResponseEntity.status(HttpStatus.FORBIDDEN)
                             .body(Map.of("error", "Cette réservation ne vous appartient pas."));
                 }
                 reclamation.setReservation(reservation);
+                reclamation.setPersonneConcernee(personneConcernee);
+            } else {
+                return ResponseEntity.badRequest().body(Map.of("error", "Référence de réservation invalide."));
             }
         }
 
@@ -206,6 +220,12 @@ public class ReclamationController {
         response.put("utilisateur_telephone", reclamation.getUtilisateur() == null
                 ? null
                 : reclamation.getUtilisateur().getTelephone());
+        response.put("utilisateur_role", reclamation.getUtilisateur() == null || reclamation.getUtilisateur().getRole() == null
+                ? null : reclamation.getUtilisateur().getRole().name());
+        response.put("personne_concernee_nom", reclamation.getPersonneConcernee() == null
+                ? null : reclamation.getPersonneConcernee().getNom());
+        response.put("personne_concernee_role", reclamation.getPersonneConcernee() == null || reclamation.getPersonneConcernee().getRole() == null
+                ? null : reclamation.getPersonneConcernee().getRole().name());
 
         Reservation reservation = reclamation.getReservation();
         if (reservation != null && reservation.getMoniteur() != null

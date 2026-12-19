@@ -53,17 +53,20 @@ public class InscriptionExamenService {
     private final ExamenRepository examenRepository;
     private final EleveRepository eleveRepository;
     private final NotificationService notificationService;
+    private final ExamenVoucherPdfService examenVoucherPdfService;
     private final Clock clock;
 
     public InscriptionExamenService(InscriptionExamenRepository inscriptionRepository,
                                     ExamenRepository examenRepository,
                                     EleveRepository eleveRepository,
                                     NotificationService notificationService,
+                                    ExamenVoucherPdfService examenVoucherPdfService,
                                     Clock clock) {
         this.inscriptionRepository = inscriptionRepository;
         this.examenRepository = examenRepository;
         this.eleveRepository = eleveRepository;
         this.notificationService = notificationService;
+        this.examenVoucherPdfService = examenVoucherPdfService;
         this.clock = clock;
     }
 
@@ -138,6 +141,23 @@ public class InscriptionExamenService {
         inscription.setMotifRefus(null);
         inscription.setReponduParId(null);
         return toDto(inscriptionRepository.saveAndFlush(inscription), maintenant);
+    }
+
+    /** Convocation PDF : uniquement pour sa propre inscription confirmée à une session encore programmée. */
+    @Transactional(readOnly = true)
+    public byte[] convocation(Utilisateur candidat, Integer inscriptionId) {
+        InscriptionExamen inscription = inscriptionRepository.findById(inscriptionId)
+                .orElseThrow(() -> new NotFoundException("Demande d'examen introuvable."));
+        if (!inscription.getEleve().getId().equals(candidat.getId())) {
+            throw new BusinessException("Vous ne pouvez pas télécharger cette convocation.", HttpStatus.FORBIDDEN);
+        }
+        if (inscription.getStatut() != StatutInscriptionExamen.inscrite) {
+            throw conflit("La convocation est disponible uniquement pour un examen confirmé.");
+        }
+        if (inscription.getExamen().getStatut() == StatutExamen.annule) {
+            throw conflit("Cette session d'examen a été annulée.");
+        }
+        return examenVoucherPdfService.generate(inscription);
     }
 
     // ------------------------------------------------------------------ Admin / moniteur

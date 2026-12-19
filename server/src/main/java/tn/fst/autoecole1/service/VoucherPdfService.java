@@ -28,32 +28,32 @@ import java.util.Map;
 @Service
 public class VoucherPdfService {
 
-    private static final DateTimeFormatter DATE_FORMAT =
+    static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH);
-    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
+    static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
     // Charte
-    private static final Color ANTHRACITE = new Color(31, 35, 41);
-    private static final Color ANTHRACITE_LIGHT = new Color(58, 64, 73);
-    private static final Color ROUGE = new Color(220, 38, 38);
-    private static final Color ROUGE_SOFT = new Color(254, 242, 242);
-    private static final Color GRIS_FOND = new Color(246, 246, 247);
-    private static final Color GRIS_BORD = new Color(226, 228, 232);
-    private static final Color GRIS_TEXTE = new Color(91, 100, 112);
-    private static final Color VERT = new Color(31, 138, 91);
+    static final Color ANTHRACITE = new Color(31, 35, 41);
+    static final Color ANTHRACITE_LIGHT = new Color(58, 64, 73);
+    static final Color ROUGE = new Color(220, 38, 38);
+    static final Color ROUGE_SOFT = new Color(254, 242, 242);
+    static final Color GRIS_FOND = new Color(246, 246, 247);
+    static final Color GRIS_BORD = new Color(226, 228, 232);
+    static final Color GRIS_TEXTE = new Color(91, 100, 112);
+    static final Color VERT = new Color(31, 138, 91);
 
-    private static final Font F_BRAND = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 26, Color.WHITE);
-    private static final Font F_BRAND_RED = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 26, ROUGE);
-    private static final Font F_HEADER_SUB = FontFactory.getFont(FontFactory.HELVETICA, 10, new Color(200, 204, 210));
-    private static final Font F_HEADER_REF = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Color.WHITE);
-    private static final Font F_SECTION = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, ROUGE);
-    private static final Font F_LABEL = FontFactory.getFont(FontFactory.HELVETICA, 9, GRIS_TEXTE);
-    private static final Font F_VALUE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, ANTHRACITE);
-    private static final Font F_BIG_DATE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 17, ANTHRACITE);
-    private static final Font F_BIG_TIME = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 30, ROUGE);
-    private static final Font F_CODE = FontFactory.getFont(FontFactory.COURIER_BOLD, 24, ANTHRACITE);
-    private static final Font F_SMALL = FontFactory.getFont(FontFactory.HELVETICA, 8.5f, GRIS_TEXTE);
-    private static final Font F_SMALL_BOLD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8.5f, ANTHRACITE);
+    static final Font F_BRAND = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 26, Color.WHITE);
+    static final Font F_BRAND_RED = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 26, ROUGE);
+    static final Font F_HEADER_SUB = FontFactory.getFont(FontFactory.HELVETICA, 10, new Color(200, 204, 210));
+    static final Font F_HEADER_REF = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, Color.WHITE);
+    static final Font F_SECTION = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, ROUGE);
+    static final Font F_LABEL = FontFactory.getFont(FontFactory.HELVETICA, 9, GRIS_TEXTE);
+    static final Font F_VALUE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11, ANTHRACITE);
+    static final Font F_BIG_DATE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 17, ANTHRACITE);
+    static final Font F_BIG_TIME = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 30, ROUGE);
+    static final Font F_CODE = FontFactory.getFont(FontFactory.COURIER_BOLD, 24, ANTHRACITE);
+    static final Font F_SMALL = FontFactory.getFont(FontFactory.HELVETICA, 8.5f, GRIS_TEXTE);
+    static final Font F_SMALL_BOLD = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8.5f, ANTHRACITE);
 
     private static final Map<StatutReservation, String> STATUTS = Map.of(
             StatutReservation.reservee, "CONFIRMÉE",
@@ -133,7 +133,7 @@ public class VoucherPdfService {
     }
 
     /** Bande « marquage au sol » rouge / blanc. */
-    private PdfPTable laneStripe() {
+    static PdfPTable laneStripe() {
         int segments = 24;
         PdfPTable stripe = new PdfPTable(segments);
         stripe.setWidthPercentage(100);
@@ -275,7 +275,7 @@ public class VoucherPdfService {
         return wrapper;
     }
 
-    private void watermark(PdfWriter writer, String text) {
+    static void watermark(PdfWriter writer, String text) {
         PdfContentByte canvas = writer.getDirectContentUnder();
         PdfGState state = new PdfGState();
         state.setFillOpacity(0.12f);
@@ -289,7 +289,7 @@ public class VoucherPdfService {
 
     // ------------------------------------------------------------------ Outils de mise en page
 
-    private static PdfPCell cell(Color background, float paddingV, float paddingH) {
+    static PdfPCell cell(Color background, float paddingV, float paddingH) {
         PdfPCell c = new PdfPCell();
         c.setBorder(Rectangle.NO_BORDER);
         c.setBackgroundColor(background);
@@ -300,13 +300,13 @@ public class VoucherPdfService {
         return c;
     }
 
-    private static PdfPTable card() {
+    static PdfPTable card() {
         PdfPTable t = new PdfPTable(1);
         t.setWidthPercentage(100);
         return t;
     }
 
-    private static PdfPCell cardCell() {
+    static PdfPCell cardCell() {
         PdfPCell c = new PdfPCell();
         c.setBorder(Rectangle.BOX);
         c.setBorderColor(GRIS_BORD);
@@ -318,7 +318,7 @@ public class VoucherPdfService {
     }
 
     /** Petite marge entre deux cartes côte à côte. */
-    private static PdfPCell withGap(PdfPCell inner, boolean left) {
+    static PdfPCell withGap(PdfPCell inner, boolean left) {
         PdfPTable t = new PdfPTable(1);
         t.setWidthPercentage(100);
         t.addCell(inner);
@@ -329,13 +329,13 @@ public class VoucherPdfService {
         return outer;
     }
 
-    private static Paragraph section(String title) {
+    static Paragraph section(String title) {
         Paragraph p = new Paragraph(title, F_SECTION);
         p.setSpacingAfter(2);
         return p;
     }
 
-    private static Paragraph keyValue(String label, String value) {
+    static Paragraph keyValue(String label, String value) {
         Paragraph p = new Paragraph();
         p.setSpacingBefore(6);
         p.add(new Chunk(label + "\n", F_LABEL));
@@ -356,7 +356,7 @@ public class VoucherPdfService {
         return t;
     }
 
-    private static Paragraph bullet(String text) {
+    static Paragraph bullet(String text) {
         Paragraph p = new Paragraph();
         p.setSpacingBefore(3);
         p.add(new Chunk("–  ", FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8.5f, ROUGE)));
@@ -364,7 +364,7 @@ public class VoucherPdfService {
         return p;
     }
 
-    private static byte[] qrPng(String content) throws Exception {
+    static byte[] qrPng(String content) throws Exception {
         BitMatrix matrix = new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 320, 320,
                 Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M, EncodeHintType.MARGIN, 1));
         ByteArrayOutputStream qrOutput = new ByteArrayOutputStream();
@@ -387,7 +387,7 @@ public class VoucherPdfService {
         return prix == null ? "Inclus dans la formation" : prix.setScale(2) + " DT";
     }
 
-    private static String capitalize(String s) {
+    static String capitalize(String s) {
         return s == null || s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
@@ -421,7 +421,7 @@ public class VoucherPdfService {
         return user == null ? "Non renseigné" : safe(user.getTelephone());
     }
 
-    private static String safe(String value) {
+    static String safe(String value) {
         return value == null || value.isBlank() ? "Non renseigné" : value;
     }
 }

@@ -1,12 +1,15 @@
 package tn.fst.autoecole1.controller;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.fst.autoecole1.Entity.Enum.Role;
 import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.*;
 import tn.fst.autoecole1.service.CurrentUserService;
+import tn.fst.autoecole1.service.ExamenVoucherPdfService;
 import tn.fst.autoecole1.service.InscriptionExamenService;
 
 import java.util.List;
@@ -49,6 +52,19 @@ public class InscriptionExamenController {
         Utilisateur candidat = currentUser.requireRole(authorization, Role.eleve);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(inscriptionService.demander(candidat, request.examenId()));
+    }
+
+    // Pas de "produces" : les erreurs (JSON du GlobalExceptionHandler) doivent rester sérialisables.
+    @GetMapping("/{id}/voucher")
+    public ResponseEntity<byte[]> convocation(
+            @PathVariable Integer id,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        byte[] pdf = inscriptionService.convocation(currentUser.requireRole(authorization, Role.eleve), id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"convocation-" + ExamenVoucherPdfService.reference(id) + ".pdf\"")
+                .body(pdf);
     }
 
     // ---------------------------------------------------------------- Administrateur / moniteur

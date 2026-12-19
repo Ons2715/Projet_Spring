@@ -116,6 +116,13 @@ public class AuthService {
             );
         }
 
+        if (!utilisateur.isActif()) {
+            throw new BusinessException(
+                    "Votre compte a été désactivé par l'administrateur.",
+                    HttpStatus.FORBIDDEN
+            );
+        }
+
         return createResponse(utilisateur);
     }
 

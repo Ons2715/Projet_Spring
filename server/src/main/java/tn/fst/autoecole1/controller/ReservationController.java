@@ -3,6 +3,7 @@ package tn.fst.autoecole1.controller;
 import tn.fst.autoecole1.Entity.Eleve;
 import tn.fst.autoecole1.Entity.Enum.StatutReservation;
 import tn.fst.autoecole1.Entity.Moniteur;
+import tn.fst.autoecole1.Entity.Paiement;
 import tn.fst.autoecole1.Entity.Reservation;
 import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.repository.EleveRepository;
@@ -143,10 +144,20 @@ public class ReservationController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("error", "Aucun profil élève associé à ce compte."));
         }
+        if (eleve.getUtilisateur() != null && !eleve.getUtilisateur().isActif()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Compte désactivé : contactez l'auto-école."));
+        }
         if (eleve.getFormation() == null) {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", "Choisissez une formation avant de réserver."));
         }
+        // La carte est vérifiée avant toute écriture : un paiement invalide ne crée pas de réservation.
+        PaiementSeanceService.CarteBancaire carte = request.paiement == null ? null
+                : new PaiementSeanceService.CarteBancaire(
+                        request.paiement.titulaire, request.paiement.numero,
+                        request.paiement.expiration, request.paiement.cvv);
+        paiementSeanceService.validerCarte(carte);
 
         LocalDateTime start = LocalDateTime.of(request.date, request.time);
         LocalDateTime end = start.plusMinutes(parseDuration(request.duration));
@@ -171,8 +182,30 @@ public class ReservationController {
 
         Reservation saved = reservationRepository.saveAndFlush(reservation);
         // Prix calculé côté serveur + paiement initial (passerelle active ; refus => rollback de la réservation)
-        paiementSeanceService.payerReservation(saved);
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(saved));
+        Paiement paiement = paiementSeanceService.payerReservation(saved, carte);
+        Map<String, Object> response = toResponse(saved);
+        if (paiement != null) {
+            Map<String, Object> recu = new HashMap<>();
+            recu.put("montant", paiement.getMontant());
+            recu.put("statut", paiement.getStatut().name());
+            recu.put("reference", paiement.getReference());
+            recu.put("carte", "**** " + carte.derniersChiffres());
+            recu.put("simule", Boolean.TRUE.equals(paiement.getSimule()));
+            response.put("paiement", recu);
+        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /** Prix d'une séance pour une durée donnée (affiché avant le paiement, calculé côté serveur). */
+    @GetMapping("/tarif")
+    public ResponseEntity<?> getTarif(@RequestParam(defaultValue = "1h") String duration) {
+        Integer minutes = parseDuration(duration);
+        if (minutes == null || minutes <= 0 || minutes > 480) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Durée invalide."));
+        }
+        return ResponseEntity.ok(Map.of(
+                "duree_minutes", minutes,
+                "montant", paiementSeanceService.calculerPrix(minutes)));
     }
 
     @GetMapping("/{id}")
@@ -457,5 +490,14 @@ public class ReservationController {
         public String duration;
         public String place;
         public String note;
+        /** Carte saisie dans la fenêtre de paiement (obligatoire à la création). */
+        public CartePaiementRequest paiement;
+    }
+
+    public static class CartePaiementRequest {
+        public String titulaire;
+        public String numero;
+        public String expiration;
+        public String cvv;
     }
 }

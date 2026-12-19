@@ -24,6 +24,10 @@ public class Reclamation {
     @JoinColumn(name = "reservation_id")
     private Reservation reservation;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "personne_concernee_id")
+    private Utilisateur personneConcernee;
+
     @Column(nullable = false, columnDefinition = "TEXT")
     private String raison;
 

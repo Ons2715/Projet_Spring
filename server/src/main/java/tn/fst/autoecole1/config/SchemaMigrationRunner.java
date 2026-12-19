@@ -19,6 +19,7 @@ import java.util.Map;
  *  - paiements.tranche_id : NOT NULL -> NULL (paiement d'une séance sans tranche de formation)
  *  - inscriptions_examens.statut : ENUM MySQL -> VARCHAR(30) (demandes en_attente / refusee / expiree)
  *  - inscriptions_examens : colonnes des demandes d'examen, si ddl-auto ne les a pas créées
+ *  - examens.frais_inscription : colonne obsolète (NOT NULL sans défaut) supprimée
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -51,6 +52,12 @@ public class SchemaMigrationRunner implements ApplicationRunner {
         }
 
         migrerInscriptionsExamens();
+
+        // Ancienne colonne NOT NULL sans défaut, plus mappée par l'entité Examen : bloquait tout INSERT.
+        if (column("examens", "frais_inscription") != null) {
+            jdbcTemplate.execute("ALTER TABLE examens DROP COLUMN frais_inscription");
+            LOG.info("Migration : colonne obsolète examens.frais_inscription supprimée.");
+        }
     }
 
     private void migrerInscriptionsExamens() {

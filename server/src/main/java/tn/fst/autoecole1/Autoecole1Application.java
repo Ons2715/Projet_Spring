@@ -28,6 +28,11 @@ import tn.fst.autoecole1.repository.UtilisateurRepository;
 @EnableScheduling
 public class Autoecole1Application {
 
+    private static final String ADMIN_NAME = "Administrateur EduCar";
+    private static final String ADMIN_EMAIL = "admin@autoecole.tn";
+    private static final String ADMIN_PHONE = "20000000";
+    private static final String ADMIN_PASSWORD = "AdminEduCar2026!";
+
     public static void main(String[] args) {
         SpringApplication.run(Autoecole1Application.class, args);
     }
@@ -127,6 +132,19 @@ public class Autoecole1Application {
                 moniteur.setFormation(formations.get(i));
                 moniteur.setVoiture(seed.voiture());
                 moniteurRepository.save(moniteur);
+            }
+
+            // 3) Compte administrateur initial, créé une seule fois.
+            if (!utilisateurRepository.existsByEmail(ADMIN_EMAIL)) {
+                Utilisateur admin = new Utilisateur();
+                admin.setNom(ADMIN_NAME);
+                admin.setEmail(ADMIN_EMAIL);
+                admin.setTelephone(ADMIN_PHONE);
+                admin.setAdresse("Tunis");
+                admin.setMotDePasse(passwordEncoder.encode(ADMIN_PASSWORD));
+                admin.setRole(Role.admin);
+                admin.setActif(true);
+                utilisateurRepository.save(admin);
             }
         });
     }
