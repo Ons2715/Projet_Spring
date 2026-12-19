@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EduCar - Examen du code</title>
+    <link rel="stylesheet" href="shared.css" />
+    <link rel="stylesheet" href="dashboardClient.css" />
+    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="finance.css" />
+  </head>
+  <body>
+    <div class="client-shell">
+      <aside class="client-sidebar">
+        <a class="client-brand" href="./index.html">Edu<span>Car</span></a>
+        <nav class="client-nav">
+          <a class="client-nav-link" href="./dashboardClient.html">Historique</a>
+          <a class="client-nav-link" href="./Quizz.html">Quizz</a>
+          <a class="client-nav-link" href="./Lecons.html">Leçons</a>
+          <a class="client-nav-link" href="./planning.html">Reservation</a>
+          <a class="client-nav-link active" href="./examenCode.html">Examen du code</a>
+        </nav>
+        <div class="client-sidebar-footer">
+          <a class="client-sidebar-footer-link" href="./profil.html">Profil</a>
+          <a class="client-sidebar-footer-link client-sidebar-footer-link-danger" href="./index.html" id="exam-logout-link">Deconnexion</a>
+        </div>
+      </aside>
+
+      <main class="client-main">
+        <header class="client-topbar">
+          <div>
+            <p class="client-kicker">Examen du code</p>
+            <h1 class="h2">Demander une date d'examen</h1>
+            <p class="text-muted">Choisissez une session. Vous recevez une reponse sous 24 h maximum ; sans reponse, la demande expire et vous pouvez en refaire une.</p>
+          </div>
+        </header>
+
+        <section class="card">
+          <div class="card-body">
+            <div class="section-header">
+              <div>
+                <p class="client-kicker">Suivi</p>
+                <h2 class="h3">Mes demandes</h2>
+              </div>
+              <span class="badge badge-primary" id="exam-request-count">0</span>
+            </div>
+            <div class="admin-table-wrap" id="exam-request-list"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-body">
+            <div class="section-header">
+              <div>
+                <p class="client-kicker">Sessions</p>
+                <h2 class="h3">Sessions disponibles</h2>
+              </div>
+              <span class="badge badge-primary" id="exam-session-count">0</span>
+            </div>
+            <div class="admin-table-wrap" id="exam-session-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="shared.js"></script>
+    <script src="examens.js"></script>
+    <script src="examenCode.js"></script>
+  </body>
+</html>

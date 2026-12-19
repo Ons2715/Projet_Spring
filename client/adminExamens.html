@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EduCar - Examens</title>
+    <link rel="stylesheet" href="shared.css" />
+    <link rel="stylesheet" href="dashboardClient.css" />
+    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="finance.css" />
+  </head>
+  <body>
+    <div class="client-shell">
+      <aside class="client-sidebar">
+        <a class="client-brand" href="./index.html">Edu<span>Car</span></a>
+        <nav class="client-nav">
+          <a class="client-nav-link" href="./adminUsers.html">Utilisateurs</a>
+          <a class="client-nav-link" href="./adminReclamations.html">Reclamations</a>
+          <a class="client-nav-link" href="./adminFinances.html">Finances</a>
+          <a class="client-nav-link active" href="./adminExamens.html">Examens</a>
+        </nav>
+        <div class="client-sidebar-footer">
+          <a class="client-sidebar-footer-link client-sidebar-footer-link-danger" href="./index.html" id="admin-logout-link">Deconnexion</a>
+        </div>
+      </aside>
+
+      <main class="client-main admin-main">
+        <header class="client-topbar">
+          <div>
+            <p class="client-kicker">Administration</p>
+            <h1 class="h2">Examens</h1>
+            <p class="text-muted">Creez les sessions d'examen et repondez aux demandes des candidats sous 24 h.</p>
+          </div>
+          <button class="btn btn-primary" type="button" id="new-session-btn">Nouvelle session</button>
+        </header>
+
+        <section class="card">
+          <div class="card-body">
+            <div class="section-header">
+              <div>
+                <p class="client-kicker">Demandes</p>
+                <h2 class="h3">Demandes en attente</h2>
+              </div>
+              <span class="badge badge-primary" id="exam-pending-count">0</span>
+            </div>
+            <p class="finance-note">Sans reponse avant la date limite, la demande expire et la place est liberee.</p>
+            <div class="admin-table-wrap" id="exam-pending-list"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-body">
+            <div class="section-header">
+              <div>
+                <p class="client-kicker">Sessions</p>
+                <h2 class="h3">Sessions d'examen</h2>
+              </div>
+              <span class="badge badge-primary" id="session-count">0</span>
+            </div>
+            <div class="admin-table-wrap" id="session-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-overlay" id="session-modal">
+      <div class="modal admin-user-modal">
+        <div class="modal-header">
+          <h2 class="modal-title" id="session-modal-title">Nouvelle session</h2>
+          <button class="btn btn-ghost btn-icon" type="button" id="close-session-modal" aria-label="Fermer">x</button>
+        </div>
+        <form class="admin-form" id="session-form">
+          <div class="form-group">
+            <label class="form-label" for="session-type">Type d'examen</label>
+            <select class="form-select" id="session-type">
+              <option value="code">Code</option>
+              <option value="conduite">Conduite</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="session-date">Date et heure</label>
+            <input class="form-input" id="session-date" type="datetime-local" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="session-place">Lieu</label>
+            <input class="form-input" id="session-place" type="text" maxlength="255" required placeholder="Ex : Centre d'examen Ariana" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="session-capacity">Capacite</label>
+            <input class="form-input" id="session-capacity" type="number" min="1" step="1" required />
+          </div>
+          <div class="form-group" id="session-status-group">
+            <label class="form-label" for="session-status">Statut</label>
+            <select class="form-select" id="session-status">
+              <option value="programme">Programme</option>
+              <option value="termine">Termine</option>
+              <option value="annule">Annule</option>
+            </select>
+          </div>
+          <p class="form-error" id="session-error" hidden></p>
+          <div class="admin-form-actions">
+            <button class="btn btn-primary" type="submit" id="session-submit">Enregistrer</button>
+            <button class="btn btn-ghost" type="button" id="cancel-session-modal">Annuler</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="exam-refusal-modal">
+      <div class="modal admin-user-modal">
+        <div class="modal-header">
+          <h2 class="modal-title">Refuser la demande</h2>
+          <button class="btn btn-ghost btn-icon" type="button" id="close-exam-refusal-modal" aria-label="Fermer">x</button>
+        </div>
+        <form class="admin-form" id="exam-refusal-form">
+          <p class="text-muted">Le candidat recevra ce motif et devra choisir une autre session.</p>
+          <div class="form-group">
+            <label class="form-label" for="exam-refusal-reason">Motif du refus (obligatoire)</label>
+            <textarea class="form-textarea" id="exam-refusal-reason" maxlength="1000" required placeholder="Ex : dossier incomplet, formation theorique non terminee..."></textarea>
+            <p class="form-error" id="exam-refusal-error" hidden></p>
+          </div>
+          <div class="admin-form-actions">
+            <button class="btn btn-primary" type="submit" id="confirm-exam-refusal-btn">Confirmer le refus</button>
+            <button class="btn btn-ghost" type="button" id="cancel-exam-refusal-btn">Retour</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="shared.js"></script>
+    <script src="examens.js"></script>
+    <script src="adminExamens.js"></script>
+  </body>
+</html>

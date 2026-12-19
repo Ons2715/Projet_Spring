@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EduCar - Demandes d'examen</title>
+    <link rel="stylesheet" href="shared.css" />
+    <link rel="stylesheet" href="dashboardClient.css" />
+    <link rel="stylesheet" href="dashboradMoniteur.css" />
+    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="finance.css" />
+  </head>
+  <body>
+    <div class="client-shell monitor-shell">
+      <aside class="client-sidebar">
+        <a class="client-brand" href="./index.html">Edu<span>Car</span></a>
+        <nav class="client-nav">
+          <a class="client-nav-link" href="./dashboradMoniteur.html">Planification</a>
+          <a class="client-nav-link" href="./eleves.html">Candidats</a>
+          <a class="client-nav-link" href="./validationSeance.html">Valider une seance</a>
+          <a class="client-nav-link active" href="./demandesExamen.html">Demandes d'examen</a>
+          <a class="client-nav-link" href="./portefeuilleMoniteur.html">Mon portefeuille</a>
+        </nav>
+        <div class="client-sidebar-footer">
+          <a class="client-sidebar-footer-link" href="./profil_Moniteur.html">Profil</a>
+          <a class="client-sidebar-footer-link client-sidebar-footer-link-danger" href="./index.html" id="monitor-logout-link">Deconnexion</a>
+        </div>
+      </aside>
+
+      <main class="client-main monitor-main">
+        <header class="client-topbar monitor-topbar">
+          <div>
+            <p class="client-kicker">Examen du code</p>
+            <h1 class="h2">Demandes d'examen</h1>
+            <p class="text-muted">Confirmez ou refusez les demandes des candidats avant leur date limite.</p>
+          </div>
+        </header>
+
+        <section class="card">
+          <div class="card-body">
+            <div class="section-header">
+              <div>
+                <p class="client-kicker">Demandes</p>
+                <h2 class="h3">Demandes en attente</h2>
+              </div>
+              <span class="badge badge-primary" id="exam-pending-count">0</span>
+            </div>
+            <p class="finance-note">Sans reponse avant la date limite, la demande expire et la place est liberee.</p>
+            <div class="admin-table-wrap" id="exam-pending-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="modal-overlay" id="exam-refusal-modal">
+      <div class="modal admin-user-modal">
+        <div class="modal-header">
+          <h2 class="modal-title">Refuser la demande</h2>
+          <button class="btn btn-ghost btn-icon" type="button" id="close-exam-refusal-modal" aria-label="Fermer">x</button>
+        </div>
+        <form class="admin-form" id="exam-refusal-form">
+          <p class="text-muted">Le candidat recevra ce motif et devra choisir une autre session.</p>
+          <div class="form-group">
+            <label class="form-label" for="exam-refusal-reason">Motif du refus (obligatoire)</label>
+            <textarea class="form-textarea" id="exam-refusal-reason" maxlength="1000" required placeholder="Ex : dossier incomplet, formation theorique non terminee..."></textarea>
+            <p class="form-error" id="exam-refusal-error" hidden></p>
+          </div>
+          <div class="admin-form-actions">
+            <button class="btn btn-primary" type="submit" id="confirm-exam-refusal-btn">Confirmer le refus</button>
+            <button class="btn btn-ghost" type="button" id="cancel-exam-refusal-btn">Retour</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="shared.js"></script>
+    <script src="examens.js"></script>
+    <script src="demandesExamen.js"></script>
+  </body>
+</html>
