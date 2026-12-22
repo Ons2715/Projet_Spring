@@ -654,6 +654,418 @@ section .journey-line {
   100% { opacity: 1; transform: translate(-14px, 0) scale(1); }
 }
 
+/* ==========================================================================
+   Accueil enrichi : actions du hero, bande d'accès rapide, services,
+   espaces élève / moniteur, points forts, FAQ
+   ========================================================================== */
+
+.section-kicker {
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+/* ─── Hero : deux actions + atouts ───────────────────────── */
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hero-ghost-btn {
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(4px);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.hero-ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #ffffff;
+}
+
+.hero-ghost-btn:active {
+  transform: scale(0.97);
+}
+
+.hero-perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+  animation: heroRise 0.9s var(--ease-out) 0.6s both;
+}
+
+.hero-perks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #e4e4e7;
+}
+
+.hero-perks .material-symbols-outlined {
+  font-size: 18px;
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .hero-perks {
+    display: none;
+  }
+}
+
+/* ─── Bande d'accès rapide (sous le hero) ────────────────── */
+
+.quick-strip {
+  position: relative;
+  z-index: 6;
+  background: #ffffff;
+  border-bottom: 1px solid #eceef1;
+  box-shadow: 0 10px 30px rgba(31, 35, 41, 0.06);
+}
+
+.quick-strip::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--lane-dash);
+  opacity: 0.85;
+}
+
+.quick-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 26px 24px;
+  border-right: 1px solid #eceef1;
+}
+
+.quick-item:last-child {
+  border-right: 0;
+}
+
+.quick-item strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  color: var(--ink-900);
+}
+
+.quick-item span:not(.quick-icon) {
+  display: block;
+  font-size: 0.85rem;
+  color: #5b6470;
+}
+
+.quick-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: var(--primary);
+  font-size: 24px;
+}
+
+@media (max-width: 1023px) {
+  .quick-item:nth-child(2) {
+    border-right: 0;
+  }
+
+  .quick-item:nth-child(-n + 2) {
+    border-bottom: 1px solid #eceef1;
+  }
+}
+
+@media (max-width: 520px) {
+  .quick-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 20px 16px;
+  }
+}
+
+/* ─── Bouton « Choisir cette formation » ─────────────────── */
+
+.formation-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+  transition: gap 0.25s var(--ease-out), color 0.2s ease;
+}
+
+.formation-cta .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.formation-cta:hover {
+  gap: 10px;
+  color: var(--primary);
+}
+
+/* ─── Services en ligne ──────────────────────────────────── */
+
+.service-card {
+  position: relative;
+  height: 100%;
+  padding: 28px;
+  border: 1px solid #e7e9ec;
+  border-radius: 14px;
+  background: #ffffff;
+  transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s ease;
+}
+
+.service-card:hover {
+  transform: translateY(-3px);
+  border-color: #fca5a5;
+  box-shadow: 0 2px 4px rgba(31, 35, 41, 0.04), 0 14px 32px rgba(31, 35, 41, 0.08);
+}
+
+.reveal-ready [data-reveal-group].is-visible > .service-card:hover {
+  transform: translateY(-3px);
+}
+
+.service-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: #fef2f2;
+  color: var(--primary);
+  font-size: 28px;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.service-card:hover .service-icon {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.service-card h3 {
+  margin-bottom: 8px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.service-card p {
+  line-height: 1.6;
+  color: #5b6470;
+}
+
+/* ─── Espaces élève / moniteur ───────────────────────────── */
+
+.space-panel {
+  height: 100%;
+  padding: 30px;
+  border-radius: 16px;
+  color: #ffffff;
+}
+
+.space-panel-student {
+  background: linear-gradient(135deg, #b91c1c 0%, var(--primary) 100%);
+}
+
+.space-panel-coach {
+  background: linear-gradient(135deg, #18181b 0%, #3f3f46 100%);
+}
+
+.space-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.space-panel-head .material-symbols-outlined {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.15);
+  font-size: 26px;
+}
+
+.space-panel-head h3 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.space-panel ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.space-panel li {
+  position: relative;
+  padding-left: 28px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.space-panel li::before {
+  content: "check";
+  position: absolute;
+  left: 0;
+  top: 1px;
+  font-family: "Material Symbols Outlined";
+  font-size: 20px;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.space-panel-coach li::before {
+  color: var(--accent);
+}
+
+/* ─── Parcours : descriptions ────────────────────────────── */
+
+.journey-desc {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #5b6470;
+}
+
+/* ─── À propos : points forts ────────────────────────────── */
+
+.why-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.why-list li {
+  display: flex;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid #eceef1;
+  border-left: 4px solid var(--primary);
+  border-radius: 12px;
+  background: #fafafa;
+}
+
+.why-list .material-symbols-outlined {
+  flex: none;
+  font-size: 28px;
+  color: var(--primary);
+}
+
+.why-list strong {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-display);
+  color: var(--ink-900);
+}
+
+.why-list p {
+  font-size: 0.93rem;
+  line-height: 1.55;
+  color: #5b6470;
+}
+
+/* ─── FAQ ────────────────────────────────────────────────── */
+
+.faq-list {
+  display: grid;
+  gap: 12px;
+}
+
+.faq-item {
+  border: 1px solid #e2e4e8;
+  border-radius: 12px;
+  background: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.faq-item[open] {
+  border-color: #fca5a5;
+  box-shadow: 0 8px 24px rgba(31, 35, 41, 0.06);
+}
+
+.faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary::after {
+  content: "add";
+  flex: none;
+  font-family: "Material Symbols Outlined";
+  font-size: 22px;
+  color: var(--primary);
+  transition: transform 0.25s var(--ease-out);
+}
+
+.faq-item[open] summary::after {
+  content: "remove";
+}
+
+.faq-item summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.faq-item p {
+  padding: 0 22px 20px;
+  line-height: 1.65;
+  color: #5b6470;
+}
+
+/* ─── CTA final : bouton secondaire ──────────────────────── */
+
+.cta-ghost-btn {
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.cta-ghost-btn:hover {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
 /* ─── Réglage système « réduire les animations » ─────────── */
 
 @media (prefers-reduced-motion: reduce) {

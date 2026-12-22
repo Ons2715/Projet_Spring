@@ -56,7 +56,9 @@
       <div class="hidden items-center gap-8 lg:flex">
         <a aria-current="page" class="border-b-2 border-red-500 pb-1 font-bold text-red-700 transition-transform duration-150 active:scale-95" href="./index.html">Accueil</a>
         <a class="px-1 py-1 font-bold text-zinc-700 transition-colors duration-200 hover:text-red-700" href="#formations">Formations</a>
+        <a class="px-1 py-1 font-bold text-zinc-700 transition-colors duration-200 hover:text-red-700" href="#services">Services</a>
         <a class="px-1 py-1 font-bold text-zinc-700 transition-colors duration-200 hover:text-red-700" href="#apropos">A propos</a>
+        <a class="px-1 py-1 font-bold text-zinc-700 transition-colors duration-200 hover:text-red-700" href="#faq">FAQ</a>
         <a class="px-1 py-1 font-bold text-zinc-700 transition-colors duration-200 hover:text-red-700" href="#contact">Contact</a>
       </div>
 
@@ -73,7 +75,9 @@
     <div class="mobile-menu lg:hidden" id="mobile-menu" hidden>
       <a href="./index.html">Accueil</a>
       <a href="#formations">Formations</a>
+      <a href="#services">Services</a>
       <a href="#apropos">A propos</a>
+      <a href="#faq">FAQ</a>
       <a href="#contact">Contact</a>
       <a href="./login.html">Connexion</a>
       <a class="mobile-menu-cta" href="./login.html#register">Creer un compte</a>
@@ -120,10 +124,41 @@
           <p class="mb-8 text-lg text-zinc-200">
             Avec EduCar maitrisez le code de la route, reservez vos heures de conduite en ligne et suivez votre progression avec une école nouvelle génération.
           </p>
-          <a class="inline-flex items-center gap-2 rounded-lg bg-primary-container px-8 py-4 font-bold text-white shadow-lg transition-all duration-150 hover:bg-red-700 active:scale-95" href="./login.html#register">
-            Commencer maintenant
-            <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
-          </a>
+          <div class="hero-actions">
+            <a class="inline-flex items-center gap-2 rounded-lg bg-primary-container px-8 py-4 font-bold text-white shadow-lg transition-all duration-150 hover:bg-red-700 active:scale-95" href="./login.html#register">
+              Commencer maintenant
+              <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+            </a>
+            <a class="hero-ghost-btn inline-flex items-center gap-2 rounded-lg px-6 py-4 font-bold" href="#formations">
+              Voir les formations
+            </a>
+          </div>
+          <ul class="hero-perks">
+            <li><span class="material-symbols-outlined material-symbol-filled">check_circle</span>Réservation en ligne</li>
+            <li><span class="material-symbols-outlined material-symbol-filled">check_circle</span>Quiz &amp; examen du code</li>
+            <li><span class="material-symbols-outlined material-symbol-filled">check_circle</span>Paiement sécurisé</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="quick-strip" aria-label="L'essentiel en un coup d'oeil">
+      <div class="mx-auto grid max-w-7xl grid-cols-2 lg:grid-cols-4" data-reveal-group>
+        <div class="quick-item">
+          <span class="quick-icon material-symbols-outlined">menu_book</span>
+          <div><strong>Leçons de code</strong><span>Cours accessibles en ligne</span></div>
+        </div>
+        <div class="quick-item">
+          <span class="quick-icon material-symbols-outlined">quiz</span>
+          <div><strong>Quiz d'entraînement</strong><span>Et examen blanc du code</span></div>
+        </div>
+        <div class="quick-item">
+          <span class="quick-icon material-symbols-outlined">calendar_month</span>
+          <div><strong>Séances de 1h ou 2h</strong><span>Réservées depuis votre espace</span></div>
+        </div>
+        <div class="quick-item">
+          <span class="quick-icon material-symbols-outlined">account_balance_wallet</span>
+          <div><strong>Portefeuille en ligne</strong><span>Paiements et remboursements</span></div>
         </div>
       </div>
     </section>
@@ -131,7 +166,9 @@
     <section class="bg-surface-container-lowest py-xl" id="formations">
       <div class="mx-auto max-w-7xl px-6">
         <div class="mb-12 text-center" data-reveal>
+          <p class="section-kicker">Choisissez votre formule</p>
           <h2 class="text-3xl font-bold uppercase tracking-wide text-zinc-800">Nos Formations</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-tertiary">Du code de la route au permis B, une formule claire pour chaque profil, avec un prix connu à l'avance.</p>
         </div>
 
         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group>
@@ -147,6 +184,7 @@
                 <li><span>Bonus</span><strong>1h conduite gratuite</strong></li>
               </ul>
             </div>
+            <a class="formation-cta" href="./login.html#register">Choisir cette formation <span class="material-symbols-outlined">arrow_forward</span></a>
           </article>
 
           <article class="group formation-card relative flex flex-col items-center gap-6 rounded-lg bg-zinc-100 p-8 transition-all duration-300 hover:shadow-md">
@@ -161,6 +199,7 @@
                 <li><span>Ideal pour</span><strong>Apprendre la boite manuelle</strong></li>
               </ul>
             </div>
+            <a class="formation-cta" href="./login.html#register">Choisir cette formation <span class="material-symbols-outlined">arrow_forward</span></a>
           </article>
 
           <article class="group formation-card relative flex flex-col items-center gap-6 rounded-lg bg-zinc-100 p-8 transition-all duration-300 hover:shadow-md">
@@ -175,6 +214,7 @@
                 <li><span>Ideal pour</span><strong>Une progression plus fluide</strong></li>
               </ul>
             </div>
+            <a class="formation-cta" href="./login.html#register">Choisir cette formation <span class="material-symbols-outlined">arrow_forward</span></a>
           </article>
 
           <article class="group formation-card relative flex flex-col items-center gap-6 rounded-lg bg-zinc-100 p-8 transition-all duration-300 hover:shadow-md sm:col-span-2 lg:col-span-3">
@@ -189,8 +229,79 @@
                 <li><span>Ideal pour</span><strong>Reprendre confiance au volant</strong></li>
               </ul>
             </div>
+            <a class="formation-cta" href="./login.html#register">Choisir cette formation <span class="material-symbols-outlined">arrow_forward</span></a>
           </article>
 
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white py-xl" id="services">
+      <div class="mx-auto max-w-7xl px-6">
+        <div class="mb-12 text-center" data-reveal>
+          <p class="section-kicker">Tout en ligne</p>
+          <h2 class="text-3xl font-bold text-zinc-900 md:text-4xl">Votre auto-école dans votre poche</h2>
+          <p class="mx-auto mt-3 max-w-2xl text-tertiary">Apprenez, entraînez-vous, réservez et payez depuis un seul espace, sans vous déplacer.</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group>
+          <article class="service-card">
+            <span class="service-icon material-symbols-outlined">menu_book</span>
+            <h3>Leçons de code</h3>
+            <p>Révisez la signalisation, les priorités et les règles de circulation à votre rythme.</p>
+          </article>
+          <article class="service-card">
+            <span class="service-icon material-symbols-outlined">quiz</span>
+            <h3>Quiz &amp; examen du code</h3>
+            <p>Entraînez-vous avec des quiz puis passez un examen blanc pour mesurer votre niveau.</p>
+          </article>
+          <article class="service-card">
+            <span class="service-icon material-symbols-outlined">event_available</span>
+            <h3>Réservation des séances</h3>
+            <p>Choisissez une date, un créneau et une durée d'une ou deux heures de conduite.</p>
+          </article>
+          <article class="service-card">
+            <span class="service-icon material-symbols-outlined">account_balance_wallet</span>
+            <h3>Paiement &amp; portefeuille</h3>
+            <p>Réglez votre formation en ligne et suivez vos paiements et remboursements.</p>
+          </article>
+          <article class="service-card">
+            <span class="service-icon material-symbols-outlined">event_busy</span>
+            <h3>Annulation simplifiée</h3>
+            <p>Annulez une séance et consultez l'aperçu du remboursement avant de confirmer.</p>
+          </article>
+          <article class="service-card">
+            <span class="service-icon material-symbols-outlined">support_agent</span>
+            <h3>Réclamations</h3>
+            <p>Un souci sur une séance ? Envoyez une réclamation, traitée par l'administration.</p>
+          </article>
+        </div>
+
+        <div class="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2" data-reveal-group>
+          <div class="space-panel space-panel-student">
+            <div class="space-panel-head">
+              <span class="material-symbols-outlined material-symbol-filled">school</span>
+              <h3>Espace élève</h3>
+            </div>
+            <ul>
+              <li>Choix de la formation et inscription</li>
+              <li>Cours, quiz et examen du code</li>
+              <li>Réservation et suivi des séances de conduite</li>
+              <li>Demande de passage d'examen</li>
+            </ul>
+          </div>
+          <div class="space-panel space-panel-coach">
+            <div class="space-panel-head">
+              <span class="material-symbols-outlined material-symbol-filled">sports_motorsports</span>
+              <h3>Espace moniteur</h3>
+            </div>
+            <ul>
+              <li>Planning des séances en un coup d'oeil</li>
+              <li>Validation des séances réalisées</li>
+              <li>Suivi de la progression des élèves</li>
+              <li>Portefeuille et suivi des gains</li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -210,30 +321,35 @@
               <div class="absolute left-1/2 top-0 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-surface-container-lowest bg-primary-container font-bold text-white shadow-sm">1</div>
               <div class="mb-xs mt-sm text-tertiary"><span class="material-symbols-outlined text-[32px]">app_registration</span></div>
               <h3 class="text-base font-semibold text-on-surface">Inscription</h3>
+              <p class="journey-desc">Créez votre compte et choisissez votre formation.</p>
             </div>
 
             <div class="relative rounded-lg border border-surface-container bg-surface-container-lowest p-md text-center shadow-[0_4px_24px_rgba(30,41,59,0.04)]">
               <div class="absolute left-1/2 top-0 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-surface-container-lowest bg-surface-container-high font-bold text-tertiary shadow-sm">2</div>
               <div class="mb-xs mt-sm text-tertiary"><span class="material-symbols-outlined text-[32px]">credit_card</span></div>
               <h3 class="text-base font-semibold text-on-surface">Paiement</h3>
+              <p class="journey-desc">Réglez en ligne en toute sécurité.</p>
             </div>
 
             <div class="relative rounded-lg border border-surface-container bg-surface-container-lowest p-md text-center shadow-[0_4px_24px_rgba(30,41,59,0.04)]">
               <div class="absolute left-1/2 top-0 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-surface-container-lowest bg-surface-container-high font-bold text-tertiary shadow-sm">3</div>
               <div class="mb-xs mt-sm text-tertiary"><span class="material-symbols-outlined text-[32px]">menu_book</span></div>
               <h3 class="text-base font-semibold text-on-surface">Acces aux cours</h3>
+              <p class="journey-desc">Leçons, quiz et examen blanc du code.</p>
             </div>
 
             <div class="relative rounded-lg border border-surface-container bg-surface-container-lowest p-md text-center shadow-[0_4px_24px_rgba(30,41,59,0.04)]">
               <div class="absolute left-1/2 top-0 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-surface-container-lowest bg-surface-container-high font-bold text-tertiary shadow-sm">4</div>
               <div class="mb-xs mt-sm text-tertiary"><span class="material-symbols-outlined text-[32px]">calendar_month</span></div>
               <h3 class="text-base font-semibold text-on-surface">Reservation</h3>
+              <p class="journey-desc">Planifiez vos séances de conduite.</p>
             </div>
 
             <div class="relative rounded-lg border border-surface-container bg-surface-container-lowest p-md text-center shadow-[0_4px_24px_rgba(30,41,59,0.04)]">
               <div class="absolute left-1/2 top-0 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-surface-container-lowest bg-secondary-container font-bold text-on-secondary-container shadow-sm">5</div>
               <div class="mb-xs mt-sm text-secondary"><span class="material-symbols-outlined material-symbol-filled text-[32px]">workspace_premium</span></div>
               <h3 class="text-base font-semibold text-on-surface">Examen</h3>
+              <p class="journey-desc">Demandez votre passage d'examen.</p>
             </div>
           </div>
         </div>
@@ -242,12 +358,65 @@
 
     <section class="bg-white py-xl" id="apropos">
       <div class="mx-auto w-full max-w-[1500px] px-6 lg:px-12">
+        <div class="grid items-center gap-12 lg:grid-cols-[1.25fr_1fr]">
         <div class="max-w-[1100px]" data-reveal>
           <p class="mb-3 text-sm font-bold uppercase tracking-[0.18em] text-red-500">A propos de nous</p>
           <h2 class="mb-6 text-3xl font-bold text-zinc-900 md:text-4xl">La fondation d'EduCar</h2>
           <p class="text-lg leading-8 text-zinc-600 lg:text-xl">
-            EduCar a été  avec une idée simple : moderniser l'apprentissage de la conduite en reunissant la rigueur d'une auto-école de confiance et la souplesse des outils numeriques. Née de la volonte d'accompagner chaque candidat avec plus de clarte, plus de disponibilite et un meilleur suivi, EduCar propose une experience ou les cours, les reservations et la progression de l'élève restent accessibles, humaines et faciles a suivre.
+            EduCar a été fondée avec une idée simple : moderniser l'apprentissage de la conduite en reunissant la rigueur d'une auto-école de confiance et la souplesse des outils numeriques. Née de la volonte d'accompagner chaque candidat avec plus de clarte, plus de disponibilite et un meilleur suivi, EduCar propose une experience ou les cours, les reservations et la progression de l'élève restent accessibles, humaines et faciles a suivre.
           </p>
+        </div>
+
+        <ul class="why-list" data-reveal-group>
+          <li>
+            <span class="material-symbols-outlined">verified_user</span>
+            <div><strong>Séances validées</strong><p>Chaque séance réalisée est validée par votre moniteur pour un suivi fiable.</p></div>
+          </li>
+          <li>
+            <span class="material-symbols-outlined">directions_car</span>
+            <div><strong>Boîte manuelle ou automatique</strong><p>Apprenez sur le véhicule adapté à votre projet.</p></div>
+          </li>
+          <li>
+            <span class="material-symbols-outlined">schedule</span>
+            <div><strong>Horaires flexibles</strong><p>Réservez les créneaux qui s'adaptent à votre emploi du temps.</p></div>
+          </li>
+          <li>
+            <span class="material-symbols-outlined">receipt_long</span>
+            <div><strong>Tarifs transparents</strong><p>Prix affichés à l'avance, remboursement calculé en cas d'annulation.</p></div>
+          </li>
+        </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-surface-container-low py-xl" id="faq">
+      <div class="mx-auto max-w-3xl px-6">
+        <div class="mb-10 text-center" data-reveal>
+          <p class="section-kicker">Questions fréquentes</p>
+          <h2 class="text-3xl font-bold text-zinc-900 md:text-4xl">Tout savoir avant de commencer</h2>
+        </div>
+
+        <div class="faq-list" data-reveal-group>
+          <details class="faq-item">
+            <summary>Comment m'inscrire chez EduCar ?</summary>
+            <p>Créez votre compte en quelques secondes, puis choisissez la formation qui vous correspond : Code, Permis B manuelle, Permis B automatique ou Recyclage.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Comment réserver une séance de conduite ?</summary>
+            <p>Depuis votre espace, ouvrez la page de réservation, choisissez une date, un créneau disponible et une durée d'une ou deux heures.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Puis-je annuler une séance ?</summary>
+            <p>Oui. Avant de confirmer l'annulation, un aperçu vous indique le montant remboursé selon le délai restant avant la séance.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Comment me préparer à l'examen du code ?</summary>
+            <p>Suivez les leçons en ligne, entraînez-vous avec les quiz, puis passez l'examen blanc du code pour vérifier que vous êtes prêt.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Comment demander mon passage d'examen ?</summary>
+            <p>Lorsque vous êtes prêt, envoyez une demande d'examen depuis votre espace : elle est ensuite traitée par l'administration de l'auto-école.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -259,6 +428,9 @@
         <a class="inline-flex items-center gap-2 rounded-lg bg-primary-container px-8 py-4 font-bold text-white shadow-lg transition-all duration-150 hover:bg-red-700 active:scale-95" href="./login.html#register">
           Creer mon compte
           <span class="material-symbols-outlined">how_to_reg</span>
+        </a>
+        <a class="cta-ghost-btn mt-4 inline-flex items-center gap-2 rounded-lg px-8 py-4 font-bold sm:ml-3 sm:mt-0" href="./login.html">
+          J'ai déjà un compte
         </a>
       </div>
     </section>
@@ -286,7 +458,9 @@
         <h3 class="mb-4 font-bold uppercase tracking-wide text-white">Liens</h3>
         <div class="grid gap-3">
           <a class="text-zinc-400 transition-colors duration-200 hover:text-red-500" href="#formations">Formations</a>
+          <a class="text-zinc-400 transition-colors duration-200 hover:text-red-500" href="#services">Services</a>
           <a class="text-zinc-400 transition-colors duration-200 hover:text-red-500" href="#apropos">A propos</a>
+          <a class="text-zinc-400 transition-colors duration-200 hover:text-red-500" href="#faq">FAQ</a>
           <a class="text-zinc-400 transition-colors duration-200 hover:text-red-500" href="./login.html#register">Creer un compte</a>
           <a class="text-zinc-400 transition-colors duration-200 hover:text-red-500" href="./login.html">Connexion</a>
         </div>
