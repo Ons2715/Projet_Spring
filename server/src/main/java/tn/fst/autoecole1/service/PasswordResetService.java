@@ -69,7 +69,35 @@ public class PasswordResetService {
         if (trouve.isEmpty() || !trouve.get().isActif()) {
             return;
         }
-        Utilisateur utilisateur = trouve.get();
+        envoyerCode(trouve.get());
+    }
+
+    /** Changement de mot de passe depuis le profil : le code est envoyé à l'email du compte connecté. */
+    @Transactional
+    public void demanderCodeConnecte(Integer utilisateurId) {
+        Utilisateur utilisateur = utilisateurRepository.findById(utilisateurId)
+                .orElseThrow(() -> new BusinessException("Compte introuvable.", HttpStatus.NOT_FOUND));
+        if (!utilisateur.isActif()) {
+            throw new BusinessException("Compte désactivé.", HttpStatus.FORBIDDEN);
+        }
+        envoyerCode(utilisateur);
+    }
+
+    /** Vérifie le code reçu par email puis enregistre le nouveau mot de passe du compte connecté. */
+    @Transactional(noRollbackFor = BusinessException.class)
+    public void changerMotDePasseConnecte(Integer utilisateurId, String code, String nouveauMotDePasse) {
+        if (nouveauMotDePasse == null || nouveauMotDePasse.length() < 8 || nouveauMotDePasse.length() > 72) {
+            throw new BusinessException("Le mot de passe doit contenir entre 8 et 72 caractères.", HttpStatus.BAD_REQUEST);
+        }
+        if (code == null || !code.trim().matches("\\d{6}")) {
+            throw new BusinessException("Le code doit contenir 6 chiffres.", HttpStatus.BAD_REQUEST);
+        }
+        Utilisateur utilisateur = utilisateurRepository.findById(utilisateurId)
+                .orElseThrow(() -> new BusinessException("Compte introuvable.", HttpStatus.NOT_FOUND));
+        reinitialiser(utilisateur.getEmail(), code.trim(), nouveauMotDePasse);
+    }
+
+    private void envoyerCode(Utilisateur utilisateur) {
         LocalDateTime maintenant = LocalDateTime.now(clock);
 
         Optional<ReinitialisationMotDePasse> enCours = reinitialisationRepository

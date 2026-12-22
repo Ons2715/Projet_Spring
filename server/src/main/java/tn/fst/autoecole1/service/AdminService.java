@@ -296,15 +296,28 @@ public class AdminService {
         if (request.adresse != null) u.setAdresse(request.adresse.trim());
         if (request.photo != null && !request.photo.isBlank()) u.setPhotoProfil(verifierPhoto(request.photo));
 
+        // Les comptes créés sans profil (ancienne création générique) reçoivent leur profil ici.
         if (u.getRole() == Role.eleve && request.formationId != null) {
-            Eleve eleve = eleveRepository.findById(id).orElseThrow(() -> new NotFoundException("Profil candidat introuvable."));
+            final Utilisateur utilisateur = u;
+            Eleve eleve = eleveRepository.findById(id).orElseGet(() -> {
+                Eleve nouveau = new Eleve();
+                nouveau.setUtilisateur(utilisateur);
+                nouveau.setDateInscription(LocalDate.now(clock));
+                return nouveau;
+            });
             eleve.setFormation(trouverFormation(request.formationId, true));
+            eleveRepository.save(eleve);
         }
         if (u.getRole() == Role.moniteur) {
-            Moniteur moniteur = moniteurRepository.findById(id)
-                    .orElseThrow(() -> new NotFoundException("Profil moniteur introuvable."));
+            final Utilisateur utilisateur = u;
+            Moniteur moniteur = moniteurRepository.findById(id).orElseGet(() -> {
+                Moniteur nouveau = new Moniteur();
+                nouveau.setUtilisateur(utilisateur);
+                return nouveau;
+            });
             if (request.formationId != null) moniteur.setFormation(trouverFormation(request.formationId, true));
             if (request.voiture != null && !request.voiture.isBlank()) moniteur.setVoiture(parseVoiture(request.voiture));
+            moniteurRepository.save(moniteur);
         }
         utilisateurRepository.saveAndFlush(u);
         return compte(id);

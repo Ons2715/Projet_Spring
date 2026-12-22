@@ -58,6 +58,13 @@ public class SchemaMigrationRunner implements ApplicationRunner {
             jdbcTemplate.execute("ALTER TABLE examens DROP COLUMN frais_inscription");
             LOG.info("Migration : colonne obsolète examens.frais_inscription supprimée.");
         }
+
+        // Ancienne colonne NOT NULL sans défaut, plus mappée par l'entité Reclamation : bloquait tout INSERT.
+        Map<String, Object> objet = column("reclamations", "objet");
+        if (objet != null && "NO".equalsIgnoreCase(String.valueOf(objet.get("IS_NULLABLE")))) {
+            jdbcTemplate.execute("ALTER TABLE reclamations MODIFY COLUMN objet VARCHAR(180) NULL");
+            LOG.info("Migration : reclamations.objet rendu nullable.");
+        }
     }
 
     private void migrerInscriptionsExamens() {

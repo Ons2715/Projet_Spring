@@ -91,10 +91,7 @@ public class ReclamationController {
         reclamation.setRaison(request.raison.trim());
         reclamation.setStatut(StatutReclamation.nouvelle);
 
-        if (request.reservationRef == null || request.reservationRef.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Une réservation est nécessaire pour identifier la personne concernée."));
-        }
-        {
+        if (request.reservationRef != null && !request.reservationRef.isBlank()) {
             Matcher matcher = RESERVATION_REFERENCE.matcher(request.reservationRef.trim());
             if (matcher.matches()) {
                 Integer reservationId;
@@ -127,6 +124,22 @@ public class ReclamationController {
             } else {
                 return ResponseEntity.badRequest().body(Map.of("error", "Référence de réservation invalide."));
             }
+        } else if (request.personneConcerneeId != null) {
+            Utilisateur personneConcernee = utilisateurRepository
+                    .findById(request.personneConcerneeId).orElse(null);
+            // Sans réservation : un candidat peut réclamer un moniteur, et un moniteur un candidat.
+            boolean eleveVersMoniteur = utilisateur.getRole() == Role.eleve
+                    && personneConcernee != null && personneConcernee.getRole() == Role.moniteur;
+            boolean moniteurVersEleve = utilisateur.getRole() == Role.moniteur
+                    && personneConcernee != null && personneConcernee.getRole() == Role.eleve;
+            if (!eleveVersMoniteur && !moniteurVersEleve) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Personne concernée invalide."));
+            }
+            reclamation.setPersonneConcernee(personneConcernee);
+        } else {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Personne concernée manquante."));
         }
 
         if (request.pieceData != null && !request.pieceData.isBlank()) {
@@ -253,6 +266,7 @@ public class ReclamationController {
     public static class CreateReclamationRequest {
         public Integer utilisateurId;
         public String reservationRef;
+        public Integer personneConcerneeId;
         public String raison;
         public String pieceNom;
         public String pieceType;

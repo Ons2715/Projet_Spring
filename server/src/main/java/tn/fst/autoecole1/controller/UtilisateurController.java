@@ -7,6 +7,7 @@ import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.MoniteurRepository;
 import tn.fst.autoecole1.repository.UtilisateurRepository;
 import tn.fst.autoecole1.service.AuthSessionService;
+import tn.fst.autoecole1.service.PasswordResetService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,17 +26,52 @@ public class UtilisateurController extends BaseCrudController<Utilisateur> {
     private final EleveRepository eleveRepository;
     private final MoniteurRepository moniteurRepository;
     private final AuthSessionService authSessionService;
+    private final PasswordResetService passwordResetService;
 
     public UtilisateurController(
             UtilisateurRepository utilisateurRepository,
             EleveRepository eleveRepository,
             MoniteurRepository moniteurRepository,
-            AuthSessionService authSessionService) {
+            AuthSessionService authSessionService,
+            PasswordResetService passwordResetService) {
         super(Utilisateur.class);
         this.utilisateurRepository = utilisateurRepository;
         this.eleveRepository = eleveRepository;
         this.moniteurRepository = moniteurRepository;
         this.authSessionService = authSessionService;
+        this.passwordResetService = passwordResetService;
+    }
+
+    /** Étape 1 du changement de mot de passe : envoie un code à l'email du compte connecté. */
+    @PostMapping("/me/password/code")
+    public ResponseEntity<?> requestPasswordCode(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Integer userId = getUserId(authorization);
+        if (userId == null) {
+            return unauthorized();
+        }
+        passwordResetService.demanderCodeConnecte(userId);
+        return ResponseEntity.ok(Map.of("message", "Un code de vérification a été envoyé à votre adresse email."));
+    }
+
+    /** Étape 2 : vérifie le code reçu par email et enregistre le nouveau mot de passe. */
+    @PostMapping("/me/password")
+    public ResponseEntity<?> changeMyPassword(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestBody ChangePasswordRequest request) {
+        Integer userId = getUserId(authorization);
+        if (userId == null) {
+            return unauthorized();
+        }
+        passwordResetService.changerMotDePasseConnecte(userId,
+                request == null ? null : request.code,
+                request == null ? null : request.newPassword);
+        return ResponseEntity.ok(Map.of("message", "Mot de passe modifié. Veuillez vous reconnecter."));
+    }
+
+    public static class ChangePasswordRequest {
+        public String code;
+        public String newPassword;
     }
 
     @GetMapping("/me")
@@ -194,7 +230,7 @@ public class UtilisateurController extends BaseCrudController<Utilisateur> {
             response.put("formation_nom", moniteur.getFormation().getNom());
             response.put("id_formation", moniteur.getFormation().getId());
             if (moniteur.getVoiture() != null) {
-                response.put("voiture", moniteur.getVoiture().name());
+                response.put("voiture", moniteur.getVoiture().getLibelle());
             }
         }
         return response;
