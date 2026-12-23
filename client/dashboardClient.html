@@ -47,26 +47,16 @@
               Retrouvez vos derniers rendez-vous avec la date, l'emplacement et le type de seance.
             </p>
           </div>
-        </header>
-
-        <section class="client-summary-grid">
-          <article class="card client-profile client-dashboard-profile">
-            <div class="card-body">
-              <div class="client-profile-top">
-                <div class="client-profile-photo" id="client-profile-photo">
-                  <span id="client-photo-fallback">EC</span>
-                </div>
-                <div class="client-profile-heading">
-                  <div class="client-profile-title-row">
-                    <h2 class="h4" id="client-name-label" >Candidat EduCar</h2>
-                    <span class="badge badge-primary" id="client-formation-badge">Aucune formation</span>
-                  </div>
-                  <p class="text-muted" id="client-hours-label">0 / 0 h effectuees</p>
-                </div>
-              </div>
+          <div class="client-topbar-profile">
+            <div class="client-topbar-identity">
+              <h2 class="h4" id="client-name-label">Candidat EduCar</h2>
+              <span class="badge badge-primary" id="client-formation-badge">Aucune formation</span>
             </div>
-          </article>
-        </section>
+            <div class="client-profile-photo" id="client-profile-photo">
+              <span id="client-photo-fallback">EC</span>
+            </div>
+          </div>
+        </header>
 
         <section class="card" id="client-notifications-card" hidden>
           <div class="card-body">
@@ -93,22 +83,6 @@
             </div>
 
             <div class="history-list" id="client-history-list"></div>
-          </div>
-        </section>
-
-        <section class="card" id="client-refunds-card">
-          <div class="card-body">
-            <div class="section-header">
-              <div>
-                <p class="client-kicker">Remboursements</p>
-                <h2 class="h3">Historique des remboursements</h2>
-              </div>
-              <span class="badge badge-primary" id="client-refund-count">0</span>
-            </div>
-            <p class="finance-note" id="client-cancel-policy"></p>
-            <div class="admin-table-wrap">
-              <div id="client-refund-list"></div>
-            </div>
           </div>
         </section>
       </main>
@@ -344,15 +318,12 @@
         const currentUser = { ...(user || {}), ...(profile || {}) };
         const fullName = currentUser.nom || currentUser.name || `${currentUser.firstName || ""} ${currentUser.lastName || ""}`.trim();
         const formation = currentUser.formation_nom || currentUser.formation || "Aucune formation";
-        const done = currentUser.heures_effectuees ?? currentUser.heuresEffectuees ?? 0;
-        const total = currentUser.heures_totales ?? currentUser.heuresTotales ?? 0;
 
         document.getElementById("client-name-label").textContent = fullName || "Candidat EduCar";
         document.getElementById("client-photo-fallback").textContent = currentUser.firstName || currentUser.lastName
           ? getInitials(currentUser.firstName, currentUser.lastName)
           : getInitialsFromName(fullName);
         document.getElementById("client-formation-badge").textContent = formation;
-        document.getElementById("client-hours-label").textContent = `${done} / ${total} h effectuees`;
 
         // Photo choisie à l'inscription ou dans le profil : serveur d'abord, sinon copie locale.
         const photo = currentUser.photo || currentUser.avatar

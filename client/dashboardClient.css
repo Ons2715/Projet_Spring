@@ -53,35 +53,21 @@ body {
   color: var(--primary);
 }
 
-.client-profile {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-
-.client-profile-top {
+/* Identité du candidat, en haut à droite de l'en-tête */
+.client-topbar-profile {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 14px;
-}
-
-.client-profile-heading {
   min-width: 0;
 }
 
-.client-profile-title-row {
+.client-topbar-identity {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.client-profile .h4 {
-  color: #111;
-}
-
-.client-profile .text-muted {
-  color: #adb2ba;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+  text-align: right;
 }
 
 .client-profile-photo {
@@ -261,17 +247,6 @@ body {
   to { opacity: 1; transform: none; }
 }
 
-.client-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.client-dashboard-profile {
-  grid-column: span 2;
-}
-
 .client-stat-label {
   margin-bottom: 8px;
   color: var(--on-surface-muted);
@@ -407,10 +382,6 @@ body {
     margin-top: 0;
   }
 
-  .client-summary-grid {
-    grid-template-columns: 1fr;
-  }
-
   .form-grid-2 {
     grid-template-columns: 1fr;
   }
@@ -435,6 +406,15 @@ body {
   .client-topbar {
     display: flex;
     flex-direction: column;
+  }
+
+  .client-topbar-profile {
+    flex-direction: row-reverse;
+  }
+
+  .client-topbar-identity {
+    align-items: flex-start;
+    text-align: left;
   }
 
   .history-item {
