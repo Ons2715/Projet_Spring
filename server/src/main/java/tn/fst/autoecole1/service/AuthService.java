@@ -14,12 +14,13 @@ import tn.fst.autoecole1.dto.auth.RegisterRequest;
 import tn.fst.autoecole1.dto.auth.LoginRequest;
 
 import tn.fst.autoecole1.exception.BusinessException;
+import tn.fst.autoecole1.mapper.AuthMapper;
+import tn.fst.autoecole1.security.JwtService;
 import tn.fst.autoecole1.repository.UtilisateurRepository;
 import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.FormationRepository;
 
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.Map;
 
 @Service
@@ -28,21 +29,24 @@ public class AuthService {
     private final UtilisateurRepository utilisateurRepository;
     private final EleveRepository eleveRepository;
     private final PasswordEncoder passwordEncoder;
-    private final AuthSessionService authSessionService;
+    private final JwtService jwtService;
     private final FormationRepository formationRepository;
+    private final AuthMapper authMapper;
 
     public AuthService(
             UtilisateurRepository utilisateurRepository,
             EleveRepository eleveRepository,
             PasswordEncoder passwordEncoder,
-            AuthSessionService authSessionService,
-            FormationRepository formationRepository) {
+            JwtService jwtService,
+            FormationRepository formationRepository,
+            AuthMapper authMapper) {
 
         this.utilisateurRepository = utilisateurRepository;
         this.eleveRepository = eleveRepository;
         this.passwordEncoder = passwordEncoder;
-        this.authSessionService = authSessionService;
+        this.jwtService = jwtService;
         this.formationRepository = formationRepository;
+        this.authMapper = authMapper;
     }
 
     @Transactional
@@ -126,29 +130,13 @@ public class AuthService {
         return createResponse(utilisateur);
     }
 
+    /** Vérifie, avant la suite du parcours d'inscription, qu'aucun compte n'utilise déjà cet email. */
+    @Transactional(readOnly = true)
+    public boolean emailDisponible(String email) {
+        return email != null && !email.isBlank() && !utilisateurRepository.existsByEmail(email.trim());
+    }
+
     private Map<String, Object> createResponse(Utilisateur utilisateur) {
-
-        Map<String, Object> user = new HashMap<>();
-
-        user.put("id", utilisateur.getId());
-        user.put("name", utilisateur.getNom());
-
-        // Conservé comme dans l'ancienne API pour ne pas casser le frontend.
-        user.put("firstName", utilisateur.getNom());
-
-        user.put("email", utilisateur.getEmail());
-        user.put("telephone", utilisateur.getTelephone());
-        user.put("adresse", utilisateur.getAdresse());
-        user.put("role", utilisateur.getRole().name());
-
-        Map<String, Object> response = new HashMap<>();
-
-        response.put("user", user);
-        response.put(
-                "token",
-                authSessionService.createSession(utilisateur.getId())
-        );
-
-        return response;
+        return authMapper.toAuthResponse(utilisateur, jwtService.genererJeton(utilisateur));
     }
 }

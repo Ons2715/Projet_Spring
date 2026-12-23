@@ -15,6 +15,7 @@ import tn.fst.autoecole1.dto.examen.ExamenDtos.ResultatRequest;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.SessionCodeDto;
 import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.exception.NotFoundException;
+import tn.fst.autoecole1.mapper.ExamenMapper;
 import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.ExamenRepository;
 import tn.fst.autoecole1.repository.InscriptionExamenRepository;
@@ -54,6 +55,7 @@ public class InscriptionExamenService {
     private final EleveRepository eleveRepository;
     private final NotificationService notificationService;
     private final ExamenVoucherPdfService examenVoucherPdfService;
+    private final ExamenMapper mapper;
     private final Clock clock;
 
     public InscriptionExamenService(InscriptionExamenRepository inscriptionRepository,
@@ -61,12 +63,14 @@ public class InscriptionExamenService {
                                     EleveRepository eleveRepository,
                                     NotificationService notificationService,
                                     ExamenVoucherPdfService examenVoucherPdfService,
+                                    ExamenMapper mapper,
                                     Clock clock) {
         this.inscriptionRepository = inscriptionRepository;
         this.examenRepository = examenRepository;
         this.eleveRepository = eleveRepository;
         this.notificationService = notificationService;
         this.examenVoucherPdfService = examenVoucherPdfService;
+        this.mapper = mapper;
         this.clock = clock;
     }
 
@@ -349,12 +353,7 @@ public class InscriptionExamenService {
         return new BusinessException(message, HttpStatus.CONFLICT);
     }
 
-    private static InscriptionExamenDto toDto(InscriptionExamen i, LocalDateTime maintenant) {
-        Examen examen = i.getExamen();
-        Utilisateur candidat = i.getEleve().getUtilisateur();
-        return new InscriptionExamenDto(i.getId(), examen.getId(), examen.getTypeExamen(), examen.getDateExamen(),
-                examen.getLieu(), candidat.getId(), candidat.getNom(), candidat.getTelephone(),
-                statutEffectif(i, maintenant), i.getDateDemande(), i.getDateLimiteReponse(), i.getDateReponse(),
-                i.getMotifRefus(), i.getNote(), i.getRemarque());
+    private InscriptionExamenDto toDto(InscriptionExamen i, LocalDateTime maintenant) {
+        return mapper.toDto(i, statutEffectif(i, maintenant));
     }
 }

@@ -34,22 +34,19 @@ public class InscriptionExamenController {
     // ---------------------------------------------------------------- Candidat
 
     @GetMapping("/sessions-code")
-    public List<SessionCodeDto> sessionsCode(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        return inscriptionService.sessionsCode(currentUser.requireRole(authorization, Role.eleve));
+    public List<SessionCodeDto> sessionsCode() {
+        return inscriptionService.sessionsCode(currentUser.requireRole(Role.eleve));
     }
 
     @GetMapping("/me")
-    public List<InscriptionExamenDto> mesDemandes(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        return inscriptionService.duCandidat(currentUser.requireRole(authorization, Role.eleve));
+    public List<InscriptionExamenDto> mesDemandes() {
+        return inscriptionService.duCandidat(currentUser.requireRole(Role.eleve));
     }
 
     @PostMapping
     public ResponseEntity<InscriptionExamenDto> demander(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody DemandeRequest request) {
-        Utilisateur candidat = currentUser.requireRole(authorization, Role.eleve);
+        Utilisateur candidat = currentUser.requireRole(Role.eleve);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(inscriptionService.demander(candidat, request.examenId()));
     }
@@ -57,9 +54,8 @@ public class InscriptionExamenController {
     // Pas de "produces" : les erreurs (JSON du GlobalExceptionHandler) doivent rester sérialisables.
     @GetMapping("/{id}/voucher")
     public ResponseEntity<byte[]> convocation(
-            @PathVariable Integer id,
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        byte[] pdf = inscriptionService.convocation(currentUser.requireRole(authorization, Role.eleve), id);
+            @PathVariable Integer id) {
+        byte[] pdf = inscriptionService.convocation(currentUser.requireRole(Role.eleve), id);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
@@ -70,25 +66,22 @@ public class InscriptionExamenController {
     // ---------------------------------------------------------------- Administrateur / moniteur
 
     @GetMapping("/en-attente")
-    public List<InscriptionExamenDto> demandesEnAttente(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        currentUser.requireAdminOuMoniteur(authorization);
+    public List<InscriptionExamenDto> demandesEnAttente() {
+        currentUser.requireAdminOuMoniteur();
         return inscriptionService.demandesEnAttente();
     }
 
     @PatchMapping("/{id}/confirmer")
     public InscriptionExamenDto confirmer(
-            @PathVariable Integer id,
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        return inscriptionService.confirmer(currentUser.requireAdminOuMoniteur(authorization), id);
+            @PathVariable Integer id) {
+        return inscriptionService.confirmer(currentUser.requireAdminOuMoniteur(), id);
     }
 
     @PatchMapping("/{id}/refuser")
     public InscriptionExamenDto refuser(
             @PathVariable Integer id,
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody(required = false) RefusRequest request) {
-        Utilisateur auteur = currentUser.requireAdminOuMoniteur(authorization);
+        Utilisateur auteur = currentUser.requireAdminOuMoniteur();
         return inscriptionService.refuser(auteur, id, request == null ? null : request.motif());
     }
 
@@ -97,9 +90,8 @@ public class InscriptionExamenController {
     @PatchMapping("/{id}/resultat")
     public InscriptionExamenDto enregistrerResultat(
             @PathVariable Integer id,
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody ResultatRequest request) {
-        currentUser.requireRole(authorization, Role.admin);
+        currentUser.requireRole(Role.admin);
         return inscriptionService.enregistrerResultat(id, request);
     }
 }

@@ -31,7 +31,6 @@ public class PasswordResetService {
     private final ReinitialisationMotDePasseRepository reinitialisationRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
-    private final AuthSessionService authSessionService;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
@@ -43,7 +42,6 @@ public class PasswordResetService {
                                 ReinitialisationMotDePasseRepository reinitialisationRepository,
                                 PasswordEncoder passwordEncoder,
                                 EmailService emailService,
-                                AuthSessionService authSessionService,
                                 Clock clock,
                                 @Value("${autoecole.reset.code-validite-minutes:15}") long validiteMinutes,
                                 @Value("${autoecole.reset.max-tentatives:5}") int maxTentatives,
@@ -52,7 +50,6 @@ public class PasswordResetService {
         this.reinitialisationRepository = reinitialisationRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
-        this.authSessionService = authSessionService;
         this.clock = clock;
         this.validiteMinutes = validiteMinutes;
         this.maxTentatives = maxTentatives;
@@ -135,11 +132,10 @@ public class PasswordResetService {
         Utilisateur utilisateur = demande.getUtilisateur();
 
         utilisateur.setMotDePasse(passwordEncoder.encode(nouveauMotDePasse));
+        utilisateur.revoquerJetons(); // déconnecte les sessions ouvertes avec l'ancien mot de passe
         utilisateurRepository.save(utilisateur);
 
         reinitialisationRepository.invaliderPourUtilisateur(utilisateur.getId());
-        // Déconnecte les sessions ouvertes avec l'ancien mot de passe.
-        authSessionService.invalidateUserSessions(utilisateur.getId());
     }
 
     private ReinitialisationMotDePasse controlerCode(String email, String code) {

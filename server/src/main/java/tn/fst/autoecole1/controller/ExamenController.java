@@ -37,25 +37,22 @@ public class ExamenController {
 
     @PostMapping
     public ResponseEntity<ExamenDto> creer(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody ExamenRequest request) {
-        currentUser.requireRole(authorization, Role.admin);
+        currentUser.requireRole(Role.admin);
         return ResponseEntity.status(HttpStatus.CREATED).body(examenService.creer(request));
     }
 
     @PutMapping("/{id}")
     public ExamenDto modifier(@PathVariable Integer id,
-                              @RequestHeader(value = "Authorization", required = false) String authorization,
                               @RequestBody ExamenRequest request) {
-        currentUser.requireRole(authorization, Role.admin);
+        currentUser.requireRole(Role.admin);
         return examenService.modifier(id, request);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> supprimer(
-            @PathVariable Integer id,
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        currentUser.requireRole(authorization, Role.admin);
+            @PathVariable Integer id) {
+        currentUser.requireRole(Role.admin);
         examenService.supprimer(id);
         return ResponseEntity.noContent().build();
     }

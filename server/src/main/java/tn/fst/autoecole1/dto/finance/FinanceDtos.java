@@ -73,7 +73,8 @@ public final class FinanceDtos {
             String candidatNom,
             Integer moniteurId,
             String moniteurNom,
-            RemboursementDto remboursement) { }
+            RemboursementDto remboursement,
+            boolean indemniteValidee) { }
 
     public record PortefeuilleDto(
             Integer moniteurId,

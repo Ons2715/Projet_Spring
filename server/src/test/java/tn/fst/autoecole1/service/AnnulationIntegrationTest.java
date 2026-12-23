@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+import tn.fst.autoecole1.security.JwtService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,7 @@ class AnnulationIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired TransactionTemplate tx;
     @Autowired PasswordEncoder passwordEncoder;
-    @Autowired AuthSessionService sessions;
+    @Autowired JwtService jwt;
     @Autowired PaiementProperties paiementProperties;
 
     @Autowired GestionAnnulationService gestion;
@@ -117,9 +118,14 @@ class AnnulationIntegrationTest {
         assertThat(a.montantRemboursement()).isEqualByComparingTo("30.00");
         assertThat(a.indemniteMoniteur()).isEqualByComparingTo("0.00");
         assertThat(a.statutReservation()).isEqualTo("ANNULEE_PAR_CANDIDAT");
-        assertThat(a.remboursement().statut()).isEqualTo("EFFECTUE");
-        assertThat(a.remboursement().simule()).isTrue();
-        assertThat(a.remboursement().referenceTransaction()).startsWith("SIM-RMB-");
+        // le remboursement attend la validation de l'administrateur
+        assertThat(a.remboursement().statut()).isEqualTo("EN_ATTENTE");
+        assertThat(paiements.findByReservationId(id).orElseThrow().getStatut()).isEqualTo(StatutPaiement.valide);
+
+        RemboursementDto valide = remboursementService.relancer(admin, a.remboursement().id());
+        assertThat(valide.statut()).isEqualTo("EFFECTUE");
+        assertThat(valide.simule()).isTrue();
+        assertThat(valide.referenceTransaction()).startsWith("SIM-RMB-");
         assertThat(solde(moniteurA)).isEqualByComparingTo("0.00");
         assertThat(paiements.findByReservationId(id).orElseThrow().getStatut()).isEqualTo(StatutPaiement.rembourse);
     }
@@ -137,6 +143,8 @@ class AnnulationIntegrationTest {
         AnnulationDto a = gestion.annulerParCandidat(candidat, id);
         assertThat(a.montantRemboursement()).isEqualByComparingTo(apercu.montantRemboursement());
         assertThat(a.indemniteMoniteur()).isEqualByComparingTo("6.00");
+        assertThat(solde(moniteurA)).isEqualByComparingTo("0.00"); // pas encore validée par l'admin
+        annulationService.validerIndemnite(admin, a.id());
         assertThat(solde(moniteurA)).isEqualByComparingTo("6.00");
         // remboursement partiel : le paiement n'est pas totalement remboursé
         assertThat(paiements.findByReservationId(id).orElseThrow().getStatut()).isEqualTo(StatutPaiement.valide);
@@ -151,6 +159,13 @@ class AnnulationIntegrationTest {
         assertThat(a.montantRemboursement()).isEqualByComparingTo("15.00");
         assertThat(a.indemniteMoniteur()).isEqualByComparingTo("15.00");
         assertThat(a.fraisAnnulation()).isEqualByComparingTo("15.00");
+        assertThat(a.indemniteValidee()).isFalse();
+        assertThat(solde(moniteurA)).isEqualByComparingTo("0.00");
+        AnnulationDto validee = annulationService.validerIndemnite(admin, a.id());
+        assertThat(validee.indemniteValidee()).isTrue();
+        assertThat(solde(moniteurA)).isEqualByComparingTo("15.00");
+        assertThatThrownBy(() -> annulationService.validerIndemnite(admin, a.id()))
+                .isInstanceOf(BusinessException.class);
         assertThat(solde(moniteurA)).isEqualByComparingTo("15.00");
         assertThat(solde(moniteurB)).isEqualByComparingTo("0.00"); // jamais le mauvais moniteur
         PortefeuilleDetail detail = portefeuilleService.detail(moniteurA.getId());
@@ -162,7 +177,8 @@ class AnnulationIntegrationTest {
     @Test
     void candidatNePeutPasAnnulerDeuxFois_niEtreRembourseDeuxFois() {
         Integer id = reserverEtPayer(candidat, moniteurA, MAINTENANT.plusHours(5));
-        gestion.annulerParCandidat(candidat, id);
+        AnnulationDto premiere = gestion.annulerParCandidat(candidat, id);
+        annulationService.validerIndemnite(admin, premiere.id());
 
         assertThatThrownBy(() -> gestion.annulerParCandidat(candidat, id))
                 .isInstanceOf(BusinessException.class)
@@ -201,7 +217,8 @@ class AnnulationIntegrationTest {
         assertThat(a.statutReservation()).isEqualTo("ANNULEE_PAR_MONITEUR");
         assertThat(a.montantRemboursement()).isEqualByComparingTo("30.00");
         assertThat(a.indemniteMoniteur()).isEqualByComparingTo("0.00");
-        assertThat(a.remboursement().statut()).isEqualTo("EFFECTUE");
+        assertThat(a.remboursement().statut()).isEqualTo("EN_ATTENTE");
+        assertThat(remboursementService.relancer(admin, a.remboursement().id()).statut()).isEqualTo("EFFECTUE");
         assertThat(solde(moniteurA)).isEqualByComparingTo("0.00");
         assertThat(notifications.findTop50ByUtilisateurIdOrderByDateCreationDesc(candidat.getId()))
                 .anyMatch(n -> n.getTitre().contains("moniteur"));
@@ -242,6 +259,8 @@ class AnnulationIntegrationTest {
         assertThat(a.montantRemboursement()).isEqualByComparingTo("0.00");
         assertThat(a.indemniteMoniteur()).isEqualByComparingTo("30.00");
         assertThat(a.remboursement()).isNull();
+        assertThat(solde(moniteurA)).isEqualByComparingTo("0.00");
+        annulationService.validerIndemnite(admin, a.id());
         assertThat(solde(moniteurA)).isEqualByComparingTo("30.00");
     }
 
@@ -261,8 +280,10 @@ class AnnulationIntegrationTest {
         Integer id = reserverEtPayer(candidat, moniteurA, MAINTENANT.plusHours(30));
 
         AnnulationDto a = gestion.annulerParCandidat(candidat, id);
-        assertThat(a.remboursement().statut()).isEqualTo("ECHEC");
-        assertThat(a.remboursement().dateRemboursement()).isNull();
+        assertThat(a.remboursement().statut()).isEqualTo("EN_ATTENTE");
+        RemboursementDto echec = remboursementService.relancer(admin, a.remboursement().id());
+        assertThat(echec.statut()).isEqualTo("ECHEC");
+        assertThat(echec.dateRemboursement()).isNull();
         assertThat(a.statutReservation()).isEqualTo("ANNULEE_PAR_CANDIDAT"); // l'annulation reste valide
 
         paiementProperties.setSimulationEchecRemboursement(false);
@@ -299,7 +320,8 @@ class AnnulationIntegrationTest {
     void versementDiminueLeSolde_etNePeutPasDepasserLeDu() {
         Integer id = reserverEtPayer(candidat, moniteurA, MAINTENANT.plusHours(2));
         horloge.regler(MAINTENANT.plusHours(3));
-        gestion.signalerAbsence(moniteurA, id, null); // +30
+        AnnulationDto absence = gestion.signalerAbsence(moniteurA, id, null);
+        annulationService.validerIndemnite(admin, absence.id()); // +30
 
         assertThatThrownBy(() -> portefeuilleService.enregistrerVersement(admin, moniteurA.getId(),
                 new VersementRequest(new BigDecimal("30.01"), null, null)))
@@ -332,10 +354,10 @@ class AnnulationIntegrationTest {
     @Test
     void autorisationsHttp() throws Exception {
         Integer id = reserverEtPayer(candidat, moniteurA, MAINTENANT.plusHours(30));
-        String tokenCandidat = sessions.createSession(candidat.getId());
-        String tokenAutre = sessions.createSession(autreCandidat.getId());
-        String tokenMoniteurA = sessions.createSession(moniteurA.getId());
-        String tokenAdmin = sessions.createSession(admin.getId());
+        String tokenCandidat = jwt.genererJeton(candidat);
+        String tokenAutre = jwt.genererJeton(autreCandidat);
+        String tokenMoniteurA = jwt.genererJeton(moniteurA);
+        String tokenAdmin = jwt.genererJeton(admin);
 
         mvc.perform(get("/api/annulations/reservations/" + id + "/apercu")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/annulations/reservations/" + id + "/apercu").header("Authorization", "Bearer " + tokenAutre))
@@ -365,13 +387,13 @@ class AnnulationIntegrationTest {
                 .andExpect(status().isOk());
         mvc.perform(get("/api/remboursements/me").header("Authorization", "Bearer " + tokenCandidat))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].statut").value("EFFECTUE"));
+                .andExpect(jsonPath("$[0].statut").value("EN_ATTENTE"));
     }
 
     @Test
     void ancienneRouteDeleteAnnuleSansSupprimer() throws Exception {
         Integer id = reserverEtPayer(candidat, moniteurA, MAINTENANT.plusHours(5));
-        String token = sessions.createSession(candidat.getId());
+        String token = jwt.genererJeton(candidat);
 
         mvc.perform(delete("/api/bookings/" + id).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
@@ -463,10 +485,10 @@ class AnnulationIntegrationTest {
     void validationHttp_reserveeAuMoniteur() throws Exception {
         Integer id = reserverEtPayer(candidat, moniteurA, MAINTENANT.plusMinutes(15));
         String body = "{\"code\":\"" + code(id) + "\"}";
-        mvc.perform(post("/api/validations").header("Authorization", "Bearer " + sessions.createSession(candidat.getId()))
+        mvc.perform(post("/api/validations").header("Authorization", "Bearer " + jwt.genererJeton(candidat))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/validations").header("Authorization", "Bearer " + sessions.createSession(moniteurA.getId()))
+        mvc.perform(post("/api/validations").header("Authorization", "Bearer " + jwt.genererJeton(moniteurA))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reservationId").value(id))

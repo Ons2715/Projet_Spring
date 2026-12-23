@@ -8,7 +8,7 @@ import tn.fst.autoecole1.Entity.Enum.Role;
 import tn.fst.autoecole1.repository.ReclamationRepository;
 import tn.fst.autoecole1.repository.ReservationRepository;
 import tn.fst.autoecole1.repository.UtilisateurRepository;
-import tn.fst.autoecole1.service.AuthSessionService;
+import tn.fst.autoecole1.service.CurrentUserService;
 import tn.fst.autoecole1.service.StorageService;
 
 import org.springframework.http.HttpStatus;
@@ -34,28 +34,26 @@ public class ReclamationController {
     private final ReclamationRepository reclamationRepository;
     private final ReservationRepository reservationRepository;
     private final UtilisateurRepository utilisateurRepository;
-    private final AuthSessionService authSessionService;
+    private final CurrentUserService currentUserService;
     private final StorageService storageService;
 
     public ReclamationController(
             ReclamationRepository reclamationRepository,
             ReservationRepository reservationRepository,
             UtilisateurRepository utilisateurRepository,
-            AuthSessionService authSessionService,
+            CurrentUserService currentUserService,
             StorageService storageService) {
         this.reclamationRepository = reclamationRepository;
         this.reservationRepository = reservationRepository;
         this.utilisateurRepository = utilisateurRepository;
-        this.authSessionService = authSessionService;
+        this.currentUserService = currentUserService;
         this.storageService = storageService;
     }
 
     @GetMapping
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getAll(
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization) {
-        Utilisateur currentUser = getCurrentUser(authorization);
+    public ResponseEntity<?> getAll() {
+        Utilisateur currentUser = getCurrentUser();
         if (currentUser == null) {
             return unauthorized();
         }
@@ -74,10 +72,8 @@ public class ReclamationController {
     @PostMapping
     @Transactional
     public ResponseEntity<?> create(
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization,
             @RequestBody CreateReclamationRequest request) {
-        Utilisateur utilisateur = getCurrentUser(authorization);
+        Utilisateur utilisateur = getCurrentUser();
         if (utilisateur == null) {
             return unauthorized();
         }
@@ -175,10 +171,8 @@ public class ReclamationController {
     @PatchMapping("/{id}/traiter")
     @Transactional
     public ResponseEntity<?> treat(
-            @PathVariable Integer id,
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization) {
-        Utilisateur currentUser = getCurrentUser(authorization);
+            @PathVariable Integer id) {
+        Utilisateur currentUser = getCurrentUser();
         if (currentUser == null) {
             return unauthorized();
         }
@@ -198,18 +192,9 @@ public class ReclamationController {
         );
     }
 
-    private Utilisateur getCurrentUser(String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            return null;
-        }
-        String token = authorization.substring(7).trim();
-        if (token.isEmpty()) {
-            return null;
-        }
-        Integer userId = authSessionService.getUserId(token);
-        return userId == null
-                ? null
-                : utilisateurRepository.findById(userId).orElse(null);
+    private Utilisateur getCurrentUser() {
+        Integer userId = currentUserService.currentUserId();
+        return userId == null ? null : utilisateurRepository.findById(userId).orElse(null);
     }
 
     private ResponseEntity<Map<String, String>> unauthorized() {
@@ -239,6 +224,13 @@ public class ReclamationController {
                 ? null : reclamation.getPersonneConcernee().getNom());
         response.put("personne_concernee_role", reclamation.getPersonneConcernee() == null || reclamation.getPersonneConcernee().getRole() == null
                 ? null : reclamation.getPersonneConcernee().getRole().name());
+        Utilisateur auteur = reclamation.getUtilisateur();
+        Utilisateur concernee = reclamation.getPersonneConcernee();
+        response.put("utilisateur_id", auteur == null ? null : auteur.getId());
+        response.put("personne_concernee_id", concernee == null ? null : concernee.getId());
+        response.put("personne_concernee_email", concernee == null ? null : concernee.getEmail());
+        response.put("personne_concernee_telephone", concernee == null ? null : concernee.getTelephone());
+        response.put("reservation_id", reclamation.getReservation() == null ? null : reclamation.getReservation().getId());
 
         Reservation reservation = reclamation.getReservation();
         if (reservation != null && reservation.getMoniteur() != null

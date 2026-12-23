@@ -46,8 +46,8 @@ public class AnnulationController {
 
     /** Règles en vigueur (affichage). */
     @GetMapping("/politique")
-    public Politique politique(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        currentUser.requireUser(authorization);
+    public Politique politique() {
+        currentUser.requireUser();
         PasserellePaiement passerelle = passerelles.active();
         AnnulationProperties p = annulationProperties;
         return new Politique(
@@ -66,25 +66,22 @@ public class AnnulationController {
     // ---------------------------------------------------------------- Candidat
 
     @GetMapping("/reservations/{reservationId}/apercu")
-    public ApercuAnnulation apercu(@PathVariable Integer reservationId,
-                                   @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Utilisateur candidat = currentUser.requireRole(authorization, Role.eleve);
+    public ApercuAnnulation apercu(@PathVariable Integer reservationId) {
+        Utilisateur candidat = currentUser.requireRole(Role.eleve);
         return annulationService.apercuCandidat(candidat, reservationId);
     }
 
     @PostMapping("/reservations/{reservationId}/candidat")
     public ResponseEntity<AnnulationDto> annulerParCandidat(
-            @PathVariable Integer reservationId,
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Utilisateur candidat = currentUser.requireRole(authorization, Role.eleve);
+            @PathVariable Integer reservationId) {
+        Utilisateur candidat = currentUser.requireRole(Role.eleve);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(gestionAnnulation.annulerParCandidat(candidat, reservationId));
     }
 
     @GetMapping("/me")
-    public List<AnnulationDto> mesAnnulations(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Utilisateur candidat = currentUser.requireRole(authorization, Role.eleve);
+    public List<AnnulationDto> mesAnnulations() {
+        Utilisateur candidat = currentUser.requireRole(Role.eleve);
         return annulationService.duCandidat(candidat.getId());
     }
 
@@ -93,9 +90,8 @@ public class AnnulationController {
     @PostMapping("/reservations/{reservationId}/moniteur")
     public ResponseEntity<AnnulationDto> annulerParMoniteur(
             @PathVariable Integer reservationId,
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody(required = false) MotifRequest request) {
-        Utilisateur moniteur = currentUser.requireRole(authorization, Role.moniteur);
+        Utilisateur moniteur = currentUser.requireRole(Role.moniteur);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(gestionAnnulation.annulerParMoniteur(moniteur, reservationId,
                         request == null ? null : request.motif()));
@@ -104,26 +100,31 @@ public class AnnulationController {
     @PostMapping("/reservations/{reservationId}/absence")
     public ResponseEntity<AnnulationDto> signalerAbsence(
             @PathVariable Integer reservationId,
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody(required = false) MotifRequest request) {
-        Utilisateur moniteur = currentUser.requireRole(authorization, Role.moniteur);
+        Utilisateur moniteur = currentUser.requireRole(Role.moniteur);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(gestionAnnulation.signalerAbsence(moniteur, reservationId,
                         request == null ? null : request.motif()));
     }
 
     @GetMapping("/moniteur/me")
-    public List<AnnulationDto> annulationsMoniteur(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Utilisateur moniteur = currentUser.requireRole(authorization, Role.moniteur);
+    public List<AnnulationDto> annulationsMoniteur() {
+        Utilisateur moniteur = currentUser.requireRole(Role.moniteur);
         return annulationService.duMoniteur(moniteur.getId());
     }
 
     // ---------------------------------------------------------------- Administrateur
 
     @GetMapping
-    public List<AnnulationDto> toutes(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        currentUser.requireRole(authorization, Role.admin);
+    public List<AnnulationDto> toutes() {
+        currentUser.requireRole(Role.admin);
         return annulationService.toutes();
+    }
+
+    /** Validation par l'administrateur de l'indemnité du moniteur (créditée sur son portefeuille). */
+    @PostMapping("/{annulationId}/indemnite/valider")
+    public AnnulationDto validerIndemnite(@PathVariable Integer annulationId) {
+        Utilisateur admin = currentUser.requireRole(Role.admin);
+        return annulationService.validerIndemnite(admin, annulationId);
     }
 }

@@ -1,6 +1,8 @@
 package tn.fst.autoecole1.service;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import tn.fst.autoecole1.Entity.Enum.Role;
 import tn.fst.autoecole1.Entity.Utilisateur;
@@ -8,26 +10,26 @@ import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.repository.UtilisateurRepository;
 
 /**
- * Résout l'utilisateur connecté à partir de l'en-tête "Authorization: Bearer <token>"
- * (même mécanisme de session que le reste de l'application) et vérifie son rôle.
+ * Utilisateur connecté, tel que JwtAuthenticationFilter l'a placé dans le SecurityContext
+ * (le principal est l'id de l'utilisateur), et contrôle de son rôle.
  */
 @Service
 public class CurrentUserService {
 
-    private final AuthSessionService authSessionService;
     private final UtilisateurRepository utilisateurRepository;
 
-    public CurrentUserService(AuthSessionService authSessionService,
-                              UtilisateurRepository utilisateurRepository) {
-        this.authSessionService = authSessionService;
+    public CurrentUserService(UtilisateurRepository utilisateurRepository) {
         this.utilisateurRepository = utilisateurRepository;
     }
 
-    public Utilisateur requireUser(String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            throw unauthorized();
-        }
-        Integer userId = authSessionService.getUserId(authorization.substring(7).trim());
+    /** Id de l'utilisateur connecté, ou null si la requête est anonyme. */
+    public Integer currentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getPrincipal() instanceof Integer id ? id : null;
+    }
+
+    public Utilisateur requireUser() {
+        Integer userId = currentUserId();
         if (userId == null) {
             throw unauthorized();
         }
@@ -38,8 +40,8 @@ public class CurrentUserService {
         return utilisateur;
     }
 
-    public Utilisateur requireRole(String authorization, Role role) {
-        Utilisateur utilisateur = requireUser(authorization);
+    public Utilisateur requireRole(Role role) {
+        Utilisateur utilisateur = requireUser();
         if (utilisateur.getRole() != role) {
             throw new BusinessException(messageRole(role), HttpStatus.FORBIDDEN);
         }
@@ -47,8 +49,8 @@ public class CurrentUserService {
     }
 
     /** Accès autorisé à l'administrateur et aux moniteurs. */
-    public Utilisateur requireAdminOuMoniteur(String authorization) {
-        Utilisateur utilisateur = requireUser(authorization);
+    public Utilisateur requireAdminOuMoniteur() {
+        Utilisateur utilisateur = requireUser();
         if (utilisateur.getRole() != Role.admin && utilisateur.getRole() != Role.moniteur) {
             throw new BusinessException("Accès réservé à l'administrateur et aux moniteurs.", HttpStatus.FORBIDDEN);
         }

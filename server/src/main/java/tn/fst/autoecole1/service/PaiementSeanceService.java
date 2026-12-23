@@ -53,8 +53,11 @@ public class PaiementSeanceService {
         }
     }
 
+    /** Prix = tarif horaire (autoecole.tarif.prix-heure-conduite) x durée : 30 DT pour 1 h, 60 DT pour 2 h. */
     public BigDecimal calculerPrix(int dureeMinutes) {
-        return new BigDecimal("25.00");
+        return tarification.getPrixHeureConduite()
+                .multiply(BigDecimal.valueOf(dureeMinutes))
+                .divide(SOIXANTE, 2, RoundingMode.HALF_UP);
     }
 
     /** Vérifie la carte saisie par le candidat (format, clé de Luhn, date d'expiration, CVV). */

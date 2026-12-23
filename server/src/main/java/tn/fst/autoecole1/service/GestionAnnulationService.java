@@ -5,20 +5,17 @@ import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.AnnulationDto;
 
 /**
- * Orchestration (volontairement NON transactionnelle) :
- *  1. annulation + demande de remboursement EN_ATTENTE + indemnité, validées ensemble ;
- *  2. puis appel de la passerelle dans une transaction séparée.
- * Ainsi un échec de la passerelle ne peut ni annuler l'annulation, ni marquer un remboursement effectué.
+ * Annulation (candidat / moniteur) ou absence : la réservation est clôturée et le remboursement
+ * est créé EN_ATTENTE. Rien n'est exécuté automatiquement : l'administrateur valide ensuite
+ * le remboursement du candidat (passerelle) et l'indemnité du moniteur (crédit du portefeuille).
  */
 @Service
 public class GestionAnnulationService {
 
     private final AnnulationService annulationService;
-    private final RemboursementService remboursementService;
 
-    public GestionAnnulationService(AnnulationService annulationService, RemboursementService remboursementService) {
+    public GestionAnnulationService(AnnulationService annulationService) {
         this.annulationService = annulationService;
-        this.remboursementService = remboursementService;
     }
 
     public AnnulationDto annulerParCandidat(Utilisateur candidat, Integer reservationId) {
@@ -34,9 +31,7 @@ public class GestionAnnulationService {
     }
 
     private AnnulationDto finaliser(AnnulationService.Resultat resultat) {
-        if (resultat.remboursementId() != null) {
-            remboursementService.traiter(resultat.remboursementId());
-        }
+        // Remboursement laissé EN_ATTENTE : exécuté seulement quand l'administrateur le valide.
         return annulationService.detail(resultat.annulationId());
     }
 }

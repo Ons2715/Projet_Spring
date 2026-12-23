@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+import tn.fst.autoecole1.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,7 +67,7 @@ class DemandeExamenIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired TransactionTemplate tx;
     @Autowired JdbcTemplate jdbc;
-    @Autowired AuthSessionService sessions;
+    @Autowired JwtService jwt;
     @Autowired SchemaMigrationRunner migration;
 
     @Autowired InscriptionExamenService service;
@@ -515,7 +516,7 @@ class DemandeExamenIntegrationTest {
 
     private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder requete, Utilisateur u, String corps) {
         if (u != null) {
-            requete.header("Authorization", "Bearer " + sessions.createSession(u.getId()));
+            requete.header("Authorization", "Bearer " + jwt.genererJeton(u));
         }
         return corps == null ? requete : requete.contentType(MediaType.APPLICATION_JSON).content(corps);
     }

@@ -26,38 +26,34 @@ public class PortefeuilleController {
 
     /** Portefeuille du moniteur connecté UNIQUEMENT (aucun identifiant accepté en paramètre). */
     @GetMapping("/me")
-    public PortefeuilleDetail monPortefeuille(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Utilisateur moniteur = currentUser.requireRole(authorization, Role.moniteur);
+    public PortefeuilleDetail monPortefeuille() {
+        Utilisateur moniteur = currentUser.requireRole(Role.moniteur);
         return portefeuilleService.detail(moniteur.getId());
     }
 
     @GetMapping
-    public List<PortefeuilleDto> tous(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        currentUser.requireRole(authorization, Role.admin);
+    public List<PortefeuilleDto> tous() {
+        currentUser.requireRole(Role.admin);
         return portefeuilleService.tous();
     }
 
     @GetMapping("/versements")
-    public List<VersementDto> versements(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        currentUser.requireRole(authorization, Role.admin);
+    public List<VersementDto> versements() {
+        currentUser.requireRole(Role.admin);
         return portefeuilleService.tousLesVersements();
     }
 
     @GetMapping("/{moniteurId}")
-    public PortefeuilleDetail detail(@PathVariable Integer moniteurId,
-                                     @RequestHeader(value = "Authorization", required = false) String authorization) {
-        currentUser.requireRole(authorization, Role.admin);
+    public PortefeuilleDetail detail(@PathVariable Integer moniteurId) {
+        currentUser.requireRole(Role.admin);
         return portefeuilleService.detail(moniteurId);
     }
 
     @PostMapping("/{moniteurId}/versements")
     public ResponseEntity<VersementDto> enregistrerVersement(
             @PathVariable Integer moniteurId,
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody VersementRequest request) {
-        Utilisateur admin = currentUser.requireRole(authorization, Role.admin);
+        Utilisateur admin = currentUser.requireRole(Role.admin);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(portefeuilleService.enregistrerVersement(admin, moniteurId, request));
     }

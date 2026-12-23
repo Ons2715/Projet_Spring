@@ -9,7 +9,6 @@ import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.MoniteurRepository;
 import tn.fst.autoecole1.repository.ReservationRepository;
-import tn.fst.autoecole1.service.AuthSessionService;
 import tn.fst.autoecole1.service.VoucherPdfService;
 import tn.fst.autoecole1.service.CurrentUserService;
 import tn.fst.autoecole1.service.GestionAnnulationService;
@@ -35,13 +34,11 @@ import java.security.SecureRandom;
 @RequestMapping("/api/bookings")
 @CrossOrigin(origins = "*")
 public class ReservationController {
-    private static final String ASSIGNED_MONITOR_EMAIL = "nadiamansouri@autoecole.tn";
     private static final SecureRandom VALIDATION_CODE_RANDOM = new SecureRandom();
 
     private final ReservationRepository reservationRepository;
     private final EleveRepository eleveRepository;
     private final MoniteurRepository moniteurRepository;
-    private final AuthSessionService authSessionService;
     private final VoucherPdfService voucherPdfService;
     private final PaiementSeanceService paiementSeanceService;
     private final GestionAnnulationService gestionAnnulationService;
@@ -51,7 +48,6 @@ public class ReservationController {
             ReservationRepository reservationRepository,
             EleveRepository eleveRepository,
             MoniteurRepository moniteurRepository,
-            AuthSessionService authSessionService,
             VoucherPdfService voucherPdfService,
             PaiementSeanceService paiementSeanceService,
             GestionAnnulationService gestionAnnulationService,
@@ -59,7 +55,6 @@ public class ReservationController {
         this.reservationRepository = reservationRepository;
         this.eleveRepository = eleveRepository;
         this.moniteurRepository = moniteurRepository;
-        this.authSessionService = authSessionService;
         this.voucherPdfService = voucherPdfService;
         this.paiementSeanceService = paiementSeanceService;
         this.gestionAnnulationService = gestionAnnulationService;
@@ -68,10 +63,8 @@ public class ReservationController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getAllBookings(
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization) {
-        if (getUserId(authorization) == null) {
+    public ResponseEntity<?> getAllBookings() {
+        if (currentUserService.currentUserId() == null) {
             return unauthorized();
         }
 
@@ -85,10 +78,8 @@ public class ReservationController {
 
     @GetMapping("/me")
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getMyBookings(
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization) {
-        Integer userId = getUserId(authorization);
+    public ResponseEntity<?> getMyBookings() {
+        Integer userId = currentUserService.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -103,9 +94,8 @@ public class ReservationController {
 
     @GetMapping("/monitor/me")
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getMonitorBookings(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Integer userId = getUserId(authorization);
+    public ResponseEntity<?> getMonitorBookings() {
+        Integer userId = currentUserService.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -126,10 +116,8 @@ public class ReservationController {
     @PostMapping
     @Transactional
     public ResponseEntity<?> createBooking(
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization,
             @RequestBody CreateBookingRequest request) {
-        Integer userId = getUserId(authorization);
+        Integer userId = currentUserService.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -211,10 +199,8 @@ public class ReservationController {
     @GetMapping("/{id}")
     @Transactional(readOnly = true)
     public ResponseEntity<?> getBooking(
-            @PathVariable Integer id,
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization) {
-        Integer userId = getUserId(authorization);
+            @PathVariable Integer id) {
+        Integer userId = currentUserService.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -233,9 +219,8 @@ public class ReservationController {
     @GetMapping(value = "/{id}/voucher", produces = MediaType.APPLICATION_PDF_VALUE)
     @Transactional(readOnly = true)
     public ResponseEntity<?> downloadVoucher(
-            @PathVariable Integer id,
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Integer userId = getUserId(authorization);
+            @PathVariable Integer id) {
+        Integer userId = currentUserService.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -260,10 +245,8 @@ public class ReservationController {
     @Transactional
     public ResponseEntity<?> updateBooking(
             @PathVariable Integer id,
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization,
             @RequestBody CreateBookingRequest request) {
-        Integer userId = getUserId(authorization);
+        Integer userId = currentUserService.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -321,10 +304,8 @@ public class ReservationController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteBooking(
-            @PathVariable Integer id,
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization) {
-        Utilisateur utilisateur = currentUserService.requireUser(authorization);
+            @PathVariable Integer id) {
+        Utilisateur utilisateur = currentUserService.requireUser();
         return ResponseEntity.ok(gestionAnnulationService.annulerParCandidat(utilisateur, id));
     }
 
@@ -364,20 +345,19 @@ public class ReservationController {
             LocalDateTime requestedStart,
             LocalDateTime requestedEnd,
             Integer ignoredReservationId) {
-        Moniteur monitor = moniteurRepository
-                .findByUtilisateurEmailIgnoreCase(ASSIGNED_MONITOR_EMAIL)
+        // Le moniteur attitré du candidat (premier moniteur de sa formation, celui affiché sur
+        // son tableau de bord) est prioritaire ; s'il est pris, un autre moniteur actif et
+        // libre de la même formation assure la séance.
+        return moniteurRepository.findWithUserByFormationId(eleve.getFormation().getId())
+                .stream()
+                .filter(monitor -> monitor.getUtilisateur() == null || monitor.getUtilisateur().isActif())
+                .filter(monitor -> !hasOverlap(
+                        reservationRepository.findByMoniteurIdOrderByDateReservation(monitor.getId()),
+                        requestedStart,
+                        requestedEnd,
+                        ignoredReservationId))
+                .findFirst()
                 .orElse(null);
-        if (monitor == null || monitor.getFormation() == null
-                || !monitor.getFormation().getId().equals(eleve.getFormation().getId())) {
-            return null;
-        }
-
-        boolean unavailable = hasOverlap(
-                reservationRepository.findByMoniteurIdOrderByDateReservation(monitor.getId()),
-                requestedStart,
-                requestedEnd,
-                ignoredReservationId);
-        return unavailable ? null : monitor;
     }
 
     private boolean hasOverlap(
@@ -400,14 +380,6 @@ public class ReservationController {
                     return requestedStart.isBefore(existingEnd)
                             && requestedEnd.isAfter(existingStart);
                 });
-    }
-
-    private Integer getUserId(String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            return null;
-        }
-        String token = authorization.substring(7).trim();
-        return token.isEmpty() ? null : authSessionService.getUserId(token);
     }
 
     private ResponseEntity<Map<String, String>> unauthorized() {

@@ -25,32 +25,43 @@ public class RemboursementController {
 
     /** Historique des remboursements du candidat connecté. */
     @GetMapping("/me")
-    public List<RemboursementDto> mesRemboursements(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Utilisateur candidat = currentUser.requireRole(authorization, Role.eleve);
+    public List<RemboursementDto> mesRemboursements() {
+        Utilisateur candidat = currentUser.requireRole(Role.eleve);
         return remboursementService.duCandidat(candidat.getId());
     }
 
+    /** Remboursements d'un candidat donné (fiche candidat de l'administrateur). */
+    @GetMapping("/eleve/{eleveId}")
+    public List<RemboursementDto> duCandidat(@PathVariable Integer eleveId) {
+        currentUser.requireRole(Role.admin);
+        return remboursementService.duCandidat(eleveId);
+    }
+
     @GetMapping
-    public List<RemboursementDto> tous(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        currentUser.requireRole(authorization, Role.admin);
+    public List<RemboursementDto> tous() {
+        currentUser.requireRole(Role.admin);
         return remboursementService.tous();
+    }
+
+    /** Validation par l'administrateur : le remboursement en attente est exécuté via la passerelle. */
+    @PostMapping("/{id}/valider")
+    public RemboursementDto valider(@PathVariable Integer id) {
+        Utilisateur admin = currentUser.requireRole(Role.admin);
+        return remboursementService.relancer(admin, id);
     }
 
     /** Relance auprès de la passerelle (remboursement en échec ou en attente). */
     @PostMapping("/{id}/relancer")
-    public RemboursementDto relancer(@PathVariable Integer id,
-                                     @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Utilisateur admin = currentUser.requireRole(authorization, Role.admin);
+    public RemboursementDto relancer(@PathVariable Integer id) {
+        Utilisateur admin = currentUser.requireRole(Role.admin);
         return remboursementService.relancer(admin, id);
     }
 
     /** Confirmation manuelle d'un remboursement réalisé hors passerelle (référence obligatoire). */
     @PostMapping("/{id}/confirmer")
     public RemboursementDto confirmer(@PathVariable Integer id,
-                                      @RequestHeader(value = "Authorization", required = false) String authorization,
                                       @RequestBody(required = false) ConfirmationManuelleRequest request) {
-        Utilisateur admin = currentUser.requireRole(authorization, Role.admin);
+        Utilisateur admin = currentUser.requireRole(Role.admin);
         return remboursementService.confirmerManuellement(admin, id,
                 request == null ? null : request.referenceTransaction());
     }

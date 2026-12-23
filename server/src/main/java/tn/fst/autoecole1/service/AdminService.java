@@ -22,6 +22,7 @@ import tn.fst.autoecole1.Entity.Reservation;
 import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.exception.NotFoundException;
+import tn.fst.autoecole1.mapper.AdminMapper;
 import tn.fst.autoecole1.repository.AnnulationRepository;
 import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.FormationRepository;
@@ -65,7 +66,7 @@ public class AdminService {
     private final PaiementRepository paiementRepository;
     private final InscriptionExamenRepository inscriptionExamenRepository;
     private final PasswordEncoder passwordEncoder;
-    private final AuthSessionService authSessionService;
+    private final AdminMapper mapper;
     private final Clock clock;
 
     public AdminService(UtilisateurRepository utilisateurRepository,
@@ -77,7 +78,7 @@ public class AdminService {
                         PaiementRepository paiementRepository,
                         InscriptionExamenRepository inscriptionExamenRepository,
                         PasswordEncoder passwordEncoder,
-                        AuthSessionService authSessionService,
+                        AdminMapper mapper,
                         Clock clock) {
         this.utilisateurRepository = utilisateurRepository;
         this.eleveRepository = eleveRepository;
@@ -88,7 +89,7 @@ public class AdminService {
         this.paiementRepository = paiementRepository;
         this.inscriptionExamenRepository = inscriptionExamenRepository;
         this.passwordEncoder = passwordEncoder;
-        this.authSessionService = authSessionService;
+        this.mapper = mapper;
         this.clock = clock;
     }
 
@@ -131,10 +132,10 @@ public class AdminService {
                 .map(u -> {
                     Eleve eleve = eleves.get(u.getId());
                     Moniteur moniteur = moniteurs.get(u.getId());
-                    Map<String, Object> compte = toCompte(u, eleve, moniteur, moniteurs.values(),
+                    Map<String, Object> compte = mapper.toCompte(u, eleve, moniteur, moniteurs.values(),
                             reservationsParUtilisateur.getOrDefault(u.getId(), 0L));
-                    compte.put("resume_seances", resumeSeances(seancesParUtilisateur.getOrDefault(u.getId(), List.of())));
-                    compte.put("resume_examens", resumeExamens(examensConcernes(u, moniteur, inscriptions)));
+                    compte.put("resume_seances", mapper.resumeSeances(seancesParUtilisateur.getOrDefault(u.getId(), List.of())));
+                    compte.put("resume_examens", mapper.resumeExamens(examensConcernes(u, moniteur, inscriptions)));
                     return compte;
                 })
                 .toList();
@@ -170,35 +171,11 @@ public class AdminService {
         reponse.put("formation_nom", moniteur != null && moniteur.getFormation() != null
                 ? moniteur.getFormation().getNom()
                 : eleveRepository.findById(id).map(e -> e.getFormation() == null ? null : e.getFormation().getNom()).orElse(null));
-        reponse.put("resume_seances", resumeSeances(seances));
-        reponse.put("resume_examens", resumeExamens(examens));
-        reponse.put("seances", seances.stream().map(r -> {
-            Map<String, Object> m = toReservationLigne(r);
-            Annulation a = annulations.get(r.getId());
-            if (a != null) {
-                m.put("annulation_par", a.getType() == TypeAnnulation.ABSENCE ? "ABSENCE" : a.getAnnulePar().name());
-                m.put("annulation_motif", a.getMotif());
-                m.put("montant_rembourse", a.getMontantRemboursement());
-            }
-            m.put("date_validation", r.getDateValidation());
-            m.put("adresse_depart", r.getAdresseDepart());
-            return m;
-        }).toList());
-        reponse.put("examens", examens.stream().map(i -> {
-            Map<String, Object> m = new HashMap<>();
-            m.put("id", i.getId());
-            m.put("type", i.getExamen().getTypeExamen().name());
-            m.put("date_examen", i.getExamen().getDateExamen());
-            m.put("lieu", i.getExamen().getLieu());
-            m.put("statut_examen", i.getExamen().getStatut().name());
-            m.put("statut", i.getStatut().name());
-            m.put("note", i.getNote());
-            m.put("remarque", i.getRemarque());
-            m.put("motif_refus", i.getMotifRefus());
-            m.put("candidat", i.getEleve().getUtilisateur().getNom());
-            m.put("repondu_par_ce_moniteur", moniteur != null && moniteur.getId().equals(i.getReponduParId()));
-            return m;
-        }).toList());
+        reponse.put("resume_seances", mapper.resumeSeances(seances));
+        reponse.put("resume_examens", mapper.resumeExamens(examens));
+        reponse.put("seances", seances.stream()
+                .map(r -> mapper.toSeanceHistorique(r, annulations.get(r.getId()))).toList());
+        reponse.put("examens", examens.stream().map(i -> mapper.toExamenHistorique(i, moniteur)).toList());
         return reponse;
     }
 
@@ -217,26 +194,6 @@ public class AdminService {
                         || (formationId != null && i.getEleve().getFormation() != null
                             && formationId.equals(i.getEleve().getFormation().getId())))
                 .toList();
-    }
-
-    private static Map<String, Object> resumeSeances(List<Reservation> seances) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("total", seances.size());
-        m.put("terminees", seances.stream().filter(r -> r.getStatut() == StatutReservation.terminee).count());
-        m.put("a_venir", seances.stream().filter(r -> r.getStatut() == StatutReservation.reservee).count());
-        m.put("annulees", seances.stream().filter(r -> r.getStatut() != null && r.getStatut().libereCreneau()).count());
-        m.put("absences", seances.stream().filter(r -> r.getStatut() == StatutReservation.ABSENT).count());
-        return m;
-    }
-
-    private static Map<String, Object> resumeExamens(List<InscriptionExamen> examens) {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("total", examens.size());
-        m.put("reussis", examens.stream().filter(i -> i.getStatut() == StatutInscriptionExamen.reussie).count());
-        m.put("echoues", examens.stream().filter(i -> i.getStatut() == StatutInscriptionExamen.echouee).count());
-        m.put("en_cours", examens.stream().filter(i -> i.getStatut() == StatutInscriptionExamen.inscrite
-                || i.getStatut() == StatutInscriptionExamen.en_attente).count());
-        return m;
     }
 
     @Transactional
@@ -331,8 +288,8 @@ public class AdminService {
         }
         Utilisateur u = trouverUtilisateur(id);
         u.setActif(actif);
+        if (!actif) u.revoquerJetons(); // déconnexion immédiate
         utilisateurRepository.saveAndFlush(u);
-        if (!actif) authSessionService.invalidateUserSessions(id);
         return compte(id);
     }
 
@@ -341,8 +298,8 @@ public class AdminService {
         verifierMotDePasse(motDePasse);
         Utilisateur u = trouverUtilisateur(id);
         u.setMotDePasse(passwordEncoder.encode(motDePasse));
+        u.revoquerJetons();
         utilisateurRepository.saveAndFlush(u);
-        authSessionService.invalidateUserSessions(id);
     }
 
     /**
@@ -367,7 +324,6 @@ public class AdminService {
         moniteurRepository.findById(id).ifPresent(moniteurRepository::delete);
         utilisateurRepository.delete(u);
         utilisateurRepository.flush();
-        authSessionService.invalidateUserSessions(id);
     }
 
     private Map<String, Object> compte(Integer id) {
@@ -375,45 +331,8 @@ public class AdminService {
         List<Moniteur> moniteurs = moniteurRepository.findAll();
         long nbReservations = reservationRepository.findByEleveId(id).size()
                 + reservationRepository.findByMoniteurIdOrderByDateReservation(id).size();
-        return toCompte(u, eleveRepository.findById(id).orElse(null),
+        return mapper.toCompte(u, eleveRepository.findById(id).orElse(null),
                 moniteurRepository.findById(id).orElse(null), moniteurs, nbReservations);
-    }
-
-    private Map<String, Object> toCompte(Utilisateur u, Eleve eleve, Moniteur moniteur,
-                                         java.util.Collection<Moniteur> tousMoniteurs, long nbReservations) {
-        Map<String, Object> m = new HashMap<>();
-        m.put("id", u.getId());
-        m.put("nom", u.getNom());
-        m.put("email", u.getEmail());
-        m.put("telephone", u.getTelephone());
-        m.put("adresse", u.getAdresse());
-        m.put("photo", u.getPhotoProfil());
-        m.put("role", u.getRole().name());
-        m.put("actif", u.isActif());
-        m.put("date_creation", u.getDateCreation());
-        m.put("nb_reservations", nbReservations);
-        if (eleve != null) {
-            m.put("heures_effectuees", eleve.getHeuresEffectuees());
-            Formation f = eleve.getFormation();
-            if (f != null) {
-                m.put("id_formation", f.getId());
-                m.put("formation_nom", f.getNom());
-                m.put("heures_totales", f.getHeuresTotales());
-                String encadrants = tousMoniteurs.stream()
-                        .filter(mo -> mo.getFormation() != null && f.getId().equals(mo.getFormation().getId()))
-                        .map(mo -> mo.getUtilisateur().getNom())
-                        .collect(Collectors.joining(", "));
-                m.put("encadre_par", encadrants.isBlank() ? null : encadrants);
-            }
-        }
-        if (moniteur != null) {
-            if (moniteur.getFormation() != null) {
-                m.put("id_formation", moniteur.getFormation().getId());
-                m.put("formation_nom", moniteur.getFormation().getNom());
-            }
-            if (moniteur.getVoiture() != null) m.put("voiture", moniteur.getVoiture().getLibelle());
-        }
-        return m;
     }
 
     // ------------------------------------------------------------------ Tableau de bord
@@ -436,8 +355,8 @@ public class AdminService {
 
         List<Reservation> toutes = reservationRepository.findAll();
         List<Reservation> reservations = toutes.stream()
-                .filter(r -> dansPeriode(dateCreation(r), borneDebut, borneFin))
-                .sorted(Comparator.comparing(this::dateCreation, Comparator.nullsLast(Comparator.reverseOrder())))
+                .filter(r -> dansPeriode(AdminMapper.dateCreation(r), borneDebut, borneFin))
+                .sorted(Comparator.comparing(AdminMapper::dateCreation, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
         List<Annulation> annulations = annulationRepository.findAllDetaillees().stream()
                 .filter(a -> dansPeriode(a.getDateAnnulation(), borneDebut, borneFin))
@@ -472,7 +391,7 @@ public class AdminService {
         // Série quotidienne : réservations créées vs annulations (absences comprises).
         Map<LocalDate, long[]> parJour = new LinkedHashMap<>();
         for (LocalDate d = debut; !d.isAfter(fin); d = d.plusDays(1)) parJour.put(d, new long[2]);
-        reservations.forEach(r -> parJour.computeIfPresent(dateCreation(r).toLocalDate(), (k, v) -> { v[0]++; return v; }));
+        reservations.forEach(r -> parJour.computeIfPresent(AdminMapper.dateCreation(r).toLocalDate(), (k, v) -> { v[0]++; return v; }));
         annulations.forEach(a -> parJour.computeIfPresent(a.getDateAnnulation().toLocalDate(), (k, v) -> { v[1]++; return v; }));
         List<Map<String, Object>> serie = new ArrayList<>();
         parJour.forEach((jour, v) -> serie.add(Map.<String, Object>of("date", jour.toString(), "reservations", v[0], "annulations", v[1])));
@@ -506,47 +425,9 @@ public class AdminService {
         reponse.put("comptes", comptes);
         reponse.put("par_statut", parStatut);
         reponse.put("serie", serie);
-        reponse.put("reservations", reservations.stream().map(this::toReservationLigne).toList());
-        reponse.put("annulations", annulations.stream().map(this::toAnnulationLigne).toList());
+        reponse.put("reservations", reservations.stream().map(mapper::toReservationLigne).toList());
+        reponse.put("annulations", annulations.stream().map(mapper::toAnnulationLigne).toList());
         return reponse;
-    }
-
-    private Map<String, Object> toReservationLigne(Reservation r) {
-        Map<String, Object> m = new HashMap<>();
-        m.put("id", r.getId());
-        m.put("date_creation", dateCreation(r));
-        m.put("date_seance", r.getDateReservation());
-        m.put("duree_minutes", r.getDureeMinutes());
-        m.put("statut", r.getStatut() == null ? null : r.getStatut().name());
-        m.put("prix", r.getPrixSeance());
-        m.put("eleve", r.getEleve() == null ? null : r.getEleve().getUtilisateur().getNom());
-        m.put("moniteur", r.getMoniteur() == null ? null : r.getMoniteur().getUtilisateur().getNom());
-        return m;
-    }
-
-    private Map<String, Object> toAnnulationLigne(Annulation a) {
-        Reservation r = a.getReservation();
-        Map<String, Object> m = new HashMap<>();
-        m.put("id", a.getId());
-        m.put("reservation_id", r.getId());
-        m.put("date_annulation", a.getDateAnnulation());
-        m.put("date_seance", r.getDateReservation());
-        m.put("type", a.getType().name());
-        m.put("annule_par", a.getAnnulePar().name());
-        m.put("motif", a.getMotif());
-        m.put("delai_minutes", a.getDelaiMinutes());
-        m.put("montant_seance", a.getMontantSeance());
-        m.put("pourcentage_remboursement", a.getPourcentageRemboursement());
-        m.put("montant_remboursement", a.getMontantRemboursement());
-        m.put("indemnite_moniteur", a.getIndemniteMoniteur());
-        m.put("eleve", r.getEleve().getUtilisateur().getNom());
-        m.put("moniteur", r.getMoniteur().getUtilisateur().getNom());
-        return m;
-    }
-
-    private LocalDateTime dateCreation(Reservation r) {
-        // Anciennes lignes sans date de création : on se rabat sur la date de la séance.
-        return r.getDateCreation() != null ? r.getDateCreation() : r.getDateReservation();
     }
 
     private static boolean dansPeriode(LocalDateTime date, LocalDateTime debut, LocalDateTime finExclue) {

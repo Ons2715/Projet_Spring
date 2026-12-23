@@ -23,16 +23,14 @@ public class NotificationController {
     }
 
     @GetMapping("/me")
-    public List<NotificationDto> mesNotifications(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Utilisateur utilisateur = currentUser.requireUser(authorization);
+    public List<NotificationDto> mesNotifications() {
+        Utilisateur utilisateur = currentUser.requireUser();
         return notificationService.mesNotifications(utilisateur.getId());
     }
 
     @PatchMapping("/{id}/lue")
-    public ResponseEntity<Void> marquerLue(@PathVariable Integer id,
-                                           @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Utilisateur utilisateur = currentUser.requireUser(authorization);
+    public ResponseEntity<Void> marquerLue(@PathVariable Integer id) {
+        Utilisateur utilisateur = currentUser.requireUser();
         notificationService.marquerLue(utilisateur.getId(), id);
         return ResponseEntity.noContent().build();
     }

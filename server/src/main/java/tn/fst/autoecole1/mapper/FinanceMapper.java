@@ -1,4 +1,4 @@
-package tn.fst.autoecole1.service;
+package tn.fst.autoecole1.mapper;
 
 import org.springframework.stereotype.Component;
 import tn.fst.autoecole1.Entity.*;
@@ -57,7 +57,8 @@ public class FinanceMapper {
                 nom(eleve == null ? null : eleve.getUtilisateur()),
                 moniteur == null ? null : moniteur.getId(),
                 nom(moniteur == null ? null : moniteur.getUtilisateur()),
-                toDto(remboursement));
+                toDto(remboursement),
+                a.isIndemniteValidee());
     }
 
     public PortefeuilleDto toDto(PortefeuilleMoniteur p) {

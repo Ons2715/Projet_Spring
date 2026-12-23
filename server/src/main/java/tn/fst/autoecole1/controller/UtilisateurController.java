@@ -6,7 +6,7 @@ import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.MoniteurRepository;
 import tn.fst.autoecole1.repository.UtilisateurRepository;
-import tn.fst.autoecole1.service.AuthSessionService;
+import tn.fst.autoecole1.service.CurrentUserService;
 import tn.fst.autoecole1.service.PasswordResetService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,28 +25,27 @@ public class UtilisateurController extends BaseCrudController<Utilisateur> {
     private final UtilisateurRepository utilisateurRepository;
     private final EleveRepository eleveRepository;
     private final MoniteurRepository moniteurRepository;
-    private final AuthSessionService authSessionService;
+    private final CurrentUserService currentUser;
     private final PasswordResetService passwordResetService;
 
     public UtilisateurController(
             UtilisateurRepository utilisateurRepository,
             EleveRepository eleveRepository,
             MoniteurRepository moniteurRepository,
-            AuthSessionService authSessionService,
+            CurrentUserService currentUser,
             PasswordResetService passwordResetService) {
         super(Utilisateur.class);
         this.utilisateurRepository = utilisateurRepository;
         this.eleveRepository = eleveRepository;
         this.moniteurRepository = moniteurRepository;
-        this.authSessionService = authSessionService;
+        this.currentUser = currentUser;
         this.passwordResetService = passwordResetService;
     }
 
     /** Étape 1 du changement de mot de passe : envoie un code à l'email du compte connecté. */
     @PostMapping("/me/password/code")
-    public ResponseEntity<?> requestPasswordCode(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        Integer userId = getUserId(authorization);
+    public ResponseEntity<?> requestPasswordCode() {
+        Integer userId = currentUser.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -57,9 +56,8 @@ public class UtilisateurController extends BaseCrudController<Utilisateur> {
     /** Étape 2 : vérifie le code reçu par email et enregistre le nouveau mot de passe. */
     @PostMapping("/me/password")
     public ResponseEntity<?> changeMyPassword(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody ChangePasswordRequest request) {
-        Integer userId = getUserId(authorization);
+        Integer userId = currentUser.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -76,10 +74,8 @@ public class UtilisateurController extends BaseCrudController<Utilisateur> {
 
     @GetMapping("/me")
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getMyProfile(
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization) {
-        Integer userId = getUserId(authorization);
+    public ResponseEntity<?> getMyProfile() {
+        Integer userId = currentUser.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -94,10 +90,8 @@ public class UtilisateurController extends BaseCrudController<Utilisateur> {
     @PatchMapping("/me")
     @Transactional
     public ResponseEntity<?> updateMyProfile(
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization,
             @RequestBody ProfileUpdateRequest request) {
-        Integer userId = getUserId(authorization);
+        Integer userId = currentUser.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -160,10 +154,8 @@ public class UtilisateurController extends BaseCrudController<Utilisateur> {
     @PatchMapping("/me/photo")
     @Transactional
     public ResponseEntity<?> updateMyPhoto(
-            @RequestHeader(value = "Authorization", required = false)
-            String authorization,
             @RequestBody PhotoUpdateRequest request) {
-        Integer userId = getUserId(authorization);
+        Integer userId = currentUser.currentUserId();
         if (userId == null) {
             return unauthorized();
         }
@@ -184,14 +176,6 @@ public class UtilisateurController extends BaseCrudController<Utilisateur> {
         return ResponseEntity.ok(
                 toProfileResponse(utilisateurRepository.saveAndFlush(utilisateur))
         );
-    }
-
-    private Integer getUserId(String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            return null;
-        }
-        String token = authorization.substring(7).trim();
-        return token.isEmpty() ? null : authSessionService.getUserId(token);
     }
 
     private ResponseEntity<Map<String, String>> unauthorized() {

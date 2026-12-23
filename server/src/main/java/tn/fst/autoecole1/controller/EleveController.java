@@ -6,7 +6,9 @@ import tn.fst.autoecole1.Entity.Formation;
 import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.FormationRepository;
 import tn.fst.autoecole1.repository.MoniteurRepository;
-import tn.fst.autoecole1.service.AuthSessionService;
+import tn.fst.autoecole1.repository.ReservationRepository;
+import tn.fst.autoecole1.Entity.Enum.StatutReservation;
+import tn.fst.autoecole1.service.CurrentUserService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,31 +28,28 @@ public class EleveController extends BaseCrudController<Eleve> {
     private final EleveRepository eleveRepository;
     private final FormationRepository formationRepository;
     private final MoniteurRepository moniteurRepository;
-    private final AuthSessionService authSessionService;
+    private final CurrentUserService currentUser;
+    private final ReservationRepository reservationRepository;
 
     public EleveController(
             EleveRepository eleveRepository,
             FormationRepository formationRepository,
             MoniteurRepository moniteurRepository,
-            AuthSessionService authSessionService) {
+            CurrentUserService currentUser,
+            ReservationRepository reservationRepository) {
 
         super(Eleve.class);
         this.eleveRepository = eleveRepository;
         this.formationRepository = formationRepository;
         this.moniteurRepository = moniteurRepository;
-        this.authSessionService = authSessionService;
+        this.currentUser = currentUser;
+        this.reservationRepository = reservationRepository;
     }
 
     @GetMapping("/monitor/me")
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getMyCandidates(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Session invalide. Veuillez vous reconnecter."));
-        }
-
-        Integer moniteurId = authSessionService.getUserId(authorization.substring(7).trim());
+    public ResponseEntity<?> getMyCandidates() {
+        Integer moniteurId = currentUser.currentUserId();
         if (moniteurId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "Session invalide. Veuillez vous reconnecter."));
@@ -71,11 +70,19 @@ public class EleveController extends BaseCrudController<Eleve> {
             candidate.put("photo", student.getPhoto());
             candidate.put("formation_nom", student.getFormationNom());
             candidate.put("heures_effectuees", student.getHeuresEffectuees());
+            candidate.put("heures_conduite_effectuees", heuresConduiteEffectuees(student.getId()));
             candidate.put("heures_totales", student.getHeuresTotales());
             candidate.put("date_inscription", student.getDateInscription());
             candidates.add(candidate);
         }
         return ResponseEntity.ok(candidates);
+    }
+
+    /** Heures de conduite : 0 au départ, +1 par séance effectuée (terminée, validée par le moniteur). */
+    private long heuresConduiteEffectuees(Integer eleveId) {
+        return reservationRepository.findByEleveId(eleveId).stream()
+                .filter(r -> r.getStatut() == StatutReservation.terminee)
+                .count();
     }
 
     // DTO pour choisir une formation

@@ -24,9 +24,8 @@ public class ValidationSeanceController {
 
     @PostMapping
     public SeanceValidationService.Resultat valider(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody(required = false) ValidationRequest request) {
-        Utilisateur moniteur = currentUser.requireRole(authorization, Role.moniteur);
+        Utilisateur moniteur = currentUser.requireRole(Role.moniteur);
         return validationService.valider(moniteur,
                 request == null ? null : request.qr(),
                 request == null ? null : request.code());

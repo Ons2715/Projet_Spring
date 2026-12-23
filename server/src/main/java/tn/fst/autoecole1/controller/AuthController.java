@@ -37,6 +37,12 @@ public class AuthController {
                 .body(authService.register(request));
     }
 
+    /** Permet à la page d'inscription de signaler un email déjà utilisé avant la photo et le paiement. */
+    @GetMapping("/email-disponible")
+    public ResponseEntity<Map<String, Object>> emailDisponible(@RequestParam String email) {
+        return ResponseEntity.ok(Map.of("disponible", authService.emailDisponible(email)));
+    }
+
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(
             @Valid @RequestBody LoginRequest request) {

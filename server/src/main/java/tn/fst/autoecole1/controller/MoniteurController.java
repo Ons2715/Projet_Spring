@@ -6,13 +6,12 @@ import tn.fst.autoecole1.Entity.Moniteur;
 import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.MoniteurRepository;
-import tn.fst.autoecole1.service.AuthSessionService;
+import tn.fst.autoecole1.service.CurrentUserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,30 +23,24 @@ import java.util.Map;
 @RequestMapping("/api/monitors")
 @CrossOrigin(origins = "*")
 public class MoniteurController extends BaseCrudController<Moniteur> {
-    private final AuthSessionService authSessionService;
+    private final CurrentUserService currentUser;
     private final EleveRepository eleveRepository;
     private final MoniteurRepository moniteurRepository;
 
     public MoniteurController(
-            AuthSessionService authSessionService,
+            CurrentUserService currentUser,
             EleveRepository eleveRepository,
             MoniteurRepository moniteurRepository) {
         super(Moniteur.class);
-        this.authSessionService = authSessionService;
+        this.currentUser = currentUser;
         this.eleveRepository = eleveRepository;
         this.moniteurRepository = moniteurRepository;
     }
 
     @GetMapping("/me/assigned")
     @Transactional(readOnly = true)
-    public ResponseEntity<?> getAssignedMonitor(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message", "Token manquant ou invalide"));
-        }
-
-        Integer userId = authSessionService.getUserId(authorization.substring(7).trim());
+    public ResponseEntity<?> getAssignedMonitor() {
+        Integer userId = currentUser.currentUserId();
         if (userId == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("message", "Session expiree ou invalide"));

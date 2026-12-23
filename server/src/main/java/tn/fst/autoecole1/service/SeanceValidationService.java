@@ -13,7 +13,6 @@ import tn.fst.autoecole1.repository.ReservationRepository;
 import tn.fst.autoecole1.repository.SeanceRepository;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
@@ -112,8 +111,8 @@ public class SeanceValidationService {
         reservation.setModeValidation(parQr ? "QR" : "CODE");
 
         Eleve eleve = reservation.getEleve();
-        BigDecimal heures = BigDecimal.valueOf(reservation.getDureeMinutes())
-                .divide(BigDecimal.valueOf(60), 1, RoundingMode.HALF_UP);
+        // Compteur d'heures : 0 à l'inscription, +1 par séance effectuée (validée par le moniteur).
+        BigDecimal heures = BigDecimal.ONE;
         eleve.setHeuresEffectuees(eleve.getHeuresEffectuees().add(heures));
 
         Seance seance = reservation.getSeance();

@@ -66,4 +66,11 @@ public class Annulation {
 
     @Column(name = "indemnite_moniteur", nullable = false, precision = 10, scale = 2)
     private BigDecimal indemniteMoniteur = BigDecimal.ZERO;
+
+    /**
+     * Indemnité du moniteur validée par l'administrateur (créditée sur son portefeuille).
+     * Les annulations antérieures à cette règle avaient été créditées immédiatement : DEFAULT TRUE.
+     */
+    @Column(name = "indemnite_validee", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT TRUE")
+    private boolean indemniteValidee = false;
 }

@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+import tn.fst.autoecole1.mapper.FinanceMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;

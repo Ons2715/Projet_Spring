@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+import tn.fst.autoecole1.mapper.FinanceMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

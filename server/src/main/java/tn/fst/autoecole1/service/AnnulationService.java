@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+import tn.fst.autoecole1.mapper.FinanceMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -107,20 +108,22 @@ public class AnnulationService {
         Annulation annulation = enregistrer(reservation, candidat, AnnulePar.CANDIDAT, TypeAnnulation.ANNULATION,
                 null, delai, calcul, maintenant, StatutReservation.ANNULEE_PAR_CANDIDAT);
         Integer remboursementId = demanderRemboursement(annulation, paiement, maintenant);
-        portefeuilleService.crediterIndemnite(annulation);
+        // L'indemnité du moniteur n'est créditée qu'après validation par l'administrateur.
 
         String quand = reservation.getDateReservation().format(FORMAT_DATE);
         notificationService.notifier(candidat, "Séance annulée",
                 "Vous avez annulé la séance du " + quand + ". "
                         + (calcul.montantRemboursement().signum() > 0
                         ? "Remboursement de " + calcul.montantRemboursement() + " DT ("
-                        + calcul.pourcentageRemboursement() + " %), frais retenus : " + calcul.fraisAnnulation() + " DT."
+                        + calcul.pourcentageRemboursement() + " %), frais retenus : " + calcul.fraisAnnulation()
+                        + " DT. Il sera effectué après validation par l'administrateur."
                         : "Aucun montant à rembourser."),
                 reservation.getId());
         notificationService.notifier(reservation.getMoniteur().getUtilisateur(), "Séance annulée par le candidat",
                 nomCandidat(reservation) + " a annulé la séance du " + quand + "."
                         + (calcul.indemniteMoniteur().signum() > 0
-                        ? " Indemnité créditée : " + calcul.indemniteMoniteur() + " DT." : ""),
+                        ? " Indemnité de " + calcul.indemniteMoniteur()
+                        + " DT en attente de validation par l'administrateur." : ""),
                 reservation.getId());
         return new Resultat(annulation.getId(), remboursementId);
     }
@@ -180,7 +183,7 @@ public class AnnulationService {
 
         Annulation annulation = enregistrer(reservation, moniteur, AnnulePar.MONITEUR, TypeAnnulation.ABSENCE,
                 motif, delai, calcul, maintenant, StatutReservation.ABSENT);
-        portefeuilleService.crediterIndemnite(annulation);
+        // L'indemnité d'absence n'est créditée qu'après validation par l'administrateur.
 
         notificationService.notifier(reservation.getEleve().getUtilisateur(), "Absence signalée",
                 "Votre moniteur a signalé votre absence à la séance du "
@@ -188,6 +191,32 @@ public class AnnulationService {
                         + ". Conformément aux règles, aucun remboursement n'est accordé.",
                 reservation.getId());
         return new Resultat(annulation.getId(), null);
+    }
+
+    // ------------------------------------------------------------------ Validation par l'administrateur
+
+    /** L'administrateur valide l'indemnité du moniteur : elle est alors créditée sur son portefeuille. */
+    @Transactional
+    public AnnulationDto validerIndemnite(Utilisateur admin, Integer annulationId) {
+        Annulation annulation = annulationRepository.findById(annulationId)
+                .orElseThrow(() -> new BusinessException("Annulation introuvable.", HttpStatus.NOT_FOUND));
+        if (annulation.getIndemniteMoniteur() == null || annulation.getIndemniteMoniteur().signum() <= 0) {
+            throw new BusinessException("Aucune indemnité à valider pour cette annulation.", HttpStatus.CONFLICT);
+        }
+        if (annulation.isIndemniteValidee()) {
+            throw new BusinessException("Cette indemnité est déjà validée.", HttpStatus.CONFLICT);
+        }
+        // Verrou du portefeuille + garde "déjà créditée" dans crediterIndemnite : jamais de double crédit.
+        portefeuilleService.crediterIndemnite(annulation);
+        annulation.setIndemniteValidee(true);
+
+        Reservation reservation = annulation.getReservation();
+        notificationService.notifier(reservation.getMoniteur().getUtilisateur(), "Indemnité validée",
+                "L'administrateur a validé votre indemnité de " + annulation.getIndemniteMoniteur()
+                        + " DT pour la séance du " + reservation.getDateReservation().format(FORMAT_DATE)
+                        + " : elle est créditée sur votre portefeuille.",
+                reservation.getId());
+        return mapper.toDto(annulation, remboursementRepository.findByAnnulationId(annulationId).orElse(null));
     }
 
     // ------------------------------------------------------------------ Consultation

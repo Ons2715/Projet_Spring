@@ -3,6 +3,7 @@ package tn.fst.autoecole1.Entity;
 import tn.fst.autoecole1.Entity.Enum.Role;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -49,4 +50,17 @@ public class Utilisateur {
     @UpdateTimestamp
     @Column(name = "date_modification")
     private LocalDateTime dateModification;
+
+    /**
+     * Version des jetons JWT : elle est copiée dans chaque jeton émis. L'incrémenter rend
+     * invalides tous les jetons déjà délivrés (changement de mot de passe, désactivation...).
+     */
+    @JsonIgnore
+    @Column(name = "token_version", nullable = false, columnDefinition = "INT NOT NULL DEFAULT 0")
+    private int tokenVersion = 0;
+
+    /** Déconnecte toutes les sessions ouvertes de cet utilisateur. */
+    public void revoquerJetons() {
+        tokenVersion++;
+    }
 }

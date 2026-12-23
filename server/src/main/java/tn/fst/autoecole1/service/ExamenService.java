@@ -10,6 +10,7 @@ import tn.fst.autoecole1.dto.examen.ExamenDtos.ExamenDto;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.ExamenRequest;
 import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.exception.NotFoundException;
+import tn.fst.autoecole1.mapper.ExamenMapper;
 import tn.fst.autoecole1.repository.ExamenRepository;
 import tn.fst.autoecole1.repository.InscriptionExamenRepository;
 
@@ -27,15 +28,18 @@ public class ExamenService {
     private final ExamenRepository examenRepository;
     private final InscriptionExamenRepository inscriptionRepository;
     private final InscriptionExamenService inscriptionService;
+    private final ExamenMapper mapper;
     private final Clock clock;
 
     public ExamenService(ExamenRepository examenRepository,
                          InscriptionExamenRepository inscriptionRepository,
                          InscriptionExamenService inscriptionService,
+                         ExamenMapper mapper,
                          Clock clock) {
         this.examenRepository = examenRepository;
         this.inscriptionRepository = inscriptionRepository;
         this.inscriptionService = inscriptionService;
+        this.mapper = mapper;
         this.clock = clock;
     }
 
@@ -43,7 +47,7 @@ public class ExamenService {
     public List<ExamenDto> lister() {
         List<Examen> examens = examenRepository.findAll(Sort.by(Sort.Direction.DESC, "dateExamen"));
         Map<Integer, Long> occupees = inscriptionService.placesOccupees(examens);
-        return examens.stream().map(e -> toDto(e, occupees.getOrDefault(e.getId(), 0L))).toList();
+        return examens.stream().map(e -> mapper.toDto(e, occupees.getOrDefault(e.getId(), 0L))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -140,12 +144,7 @@ public class ExamenService {
     }
 
     private ExamenDto toDto(Examen examen) {
-        return toDto(examen, placesOccupees(examen));
-    }
-
-    private static ExamenDto toDto(Examen e, long placesOccupees) {
-        return new ExamenDto(e.getId(), e.getTypeExamen(), e.getDateExamen(), e.getLieu(), e.getCapacite(),
-                placesOccupees, e.getStatut(), e.getDateCreation());
+        return mapper.toDto(examen, placesOccupees(examen));
     }
 
     private static BusinessException invalide(String message) {

@@ -30,60 +30,54 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    public List<Map<String, Object>> listUsers(@RequestHeader(value = "Authorization", required = false) String authorization) {
-        currentUser.requireRole(authorization, Role.admin);
+    public List<Map<String, Object>> listUsers() {
+        currentUser.requireRole(Role.admin);
         return adminService.listerComptes();
     }
 
     @GetMapping("/users/{id}/historique")
     public Map<String, Object> history(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable Integer id) {
-        currentUser.requireRole(authorization, Role.admin);
+        currentUser.requireRole(Role.admin);
         return adminService.historique(id);
     }
 
     @PostMapping("/users")
     public ResponseEntity<Map<String, Object>> createUser(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestBody AdminService.CompteRequest request) {
-        currentUser.requireRole(authorization, Role.admin);
+        currentUser.requireRole(Role.admin);
         return ResponseEntity.status(HttpStatus.CREATED).body(adminService.creerCompte(request));
     }
 
     @PutMapping("/users/{id}")
     public Map<String, Object> updateUser(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable Integer id,
             @RequestBody AdminService.CompteRequest request) {
-        currentUser.requireRole(authorization, Role.admin);
+        currentUser.requireRole(Role.admin);
         return adminService.modifierCompte(id, request);
     }
 
     @PatchMapping("/users/{id}/statut")
     public Map<String, Object> setStatus(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable Integer id,
             @RequestBody StatutRequest request) {
-        Utilisateur admin = currentUser.requireRole(authorization, Role.admin);
+        Utilisateur admin = currentUser.requireRole(Role.admin);
         return adminService.changerStatut(id, request != null && request.actif, admin);
     }
 
     @PatchMapping("/users/{id}/password")
     public Map<String, String> resetPassword(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable Integer id,
             @RequestBody PasswordRequest request) {
-        currentUser.requireRole(authorization, Role.admin);
+        currentUser.requireRole(Role.admin);
         adminService.reinitialiserMotDePasse(id, request == null ? null : request.password);
         return Map.of("message", "Mot de passe réinitialisé.");
     }
 
     @DeleteMapping("/users/{id}")
     public Map<String, String> deleteUser(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @PathVariable Integer id) {
-        Utilisateur admin = currentUser.requireRole(authorization, Role.admin);
+        Utilisateur admin = currentUser.requireRole(Role.admin);
         try {
             adminService.supprimerCompte(id, admin);
         } catch (DataIntegrityViolationException e) {
@@ -96,10 +90,9 @@ public class AdminController {
 
     @GetMapping("/dashboard")
     public Map<String, Object> dashboard(
-            @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
-        currentUser.requireRole(authorization, Role.admin);
+        currentUser.requireRole(Role.admin);
         return adminService.tableauDeBord(du, au);
     }
 
