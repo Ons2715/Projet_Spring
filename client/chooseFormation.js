@@ -23,8 +23,20 @@ function getFormationLabel(card) {
 }
 
 function updateSelection(card) {
-  formationCards.forEach((item) => item.classList.toggle("selected", item === card));
+  formationCards.forEach((item) => {
+    const isSelected = item === card;
+    item.classList.toggle("selected", isSelected);
+    const button = item.querySelector(".plan-button");
+    if (button) {
+      button.textContent = isSelected ? "✓ Formation choisie" : "Choisir cette formation";
+      button.setAttribute("aria-pressed", String(isSelected));
+    }
+  });
   selectedFormationLabel.textContent = getFormationLabel(card);
+  // Signale visuellement le changement dans le récapitulatif
+  selectedFormationLabel.classList.remove("is-updated");
+  void selectedFormationLabel.offsetWidth;
+  selectedFormationLabel.classList.add("is-updated");
 }
 
 formationCards.forEach((card) => card.addEventListener("click", () => updateSelection(card)));

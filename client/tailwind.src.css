@@ -1,0 +1,4 @@
+/* Source Tailwind de la page d'accueil : compilée vers tailwind.css (npm run build:css) */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

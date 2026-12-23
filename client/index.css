@@ -100,116 +100,6 @@ footer a:focus-visible {
   to { opacity: 1; transform: none; }
 }
 
-/* ─── Formations ──────────────────────────────────────────── */
-
-.formation-corner {
-  clip-path: polygon(100% 0, 0% 100%, 100% 100%);
-}
-
-.formation-card {
-  overflow: hidden;
-  border: 1px solid #e7e9ec;
-  background: #f6f6f7;
-  transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s ease, background-color 0.3s ease;
-}
-
-/* Bande de marquage qui apparaît au survol */
-.formation-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: var(--lane-dash);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.45s var(--ease-out);
-}
-
-.formation-card:hover {
-  transform: translateY(-3px);
-  border-color: #fca5a5;
-  background: #ffffff;
-  box-shadow: 0 2px 4px rgba(31, 35, 41, 0.04), 0 14px 32px rgba(31, 35, 41, 0.08);
-}
-
-.formation-card:hover::before {
-  transform: scaleX(1);
-}
-
-.formation-card:hover .formation-corner {
-  background: var(--primary);
-}
-
-.formation-card .material-symbols-outlined {
-  transition: color 0.25s ease, transform 0.35s var(--ease-out);
-}
-
-.formation-card:hover .material-symbols-outlined {
-  color: var(--primary-dark);
-  transform: translateY(-2px);
-}
-
-.formation-pack {
-  width: 100%;
-  border: 1px solid rgba(156, 163, 175, 0.25);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.85);
-  padding: 16px;
-}
-
-.formation-pack-title {
-  margin: 0 0 10px;
-  font-family: var(--font-display);
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--primary-dark);
-}
-
-.formation-pack-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.formation-pack-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px dashed rgba(156, 163, 175, 0.45);
-}
-
-.formation-pack-list li:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.formation-pack-list span,
-.formation-pack-list strong {
-  display: block;
-  font-size: 0.95rem;
-}
-
-.formation-pack-list span {
-  color: #5b6470;
-}
-
-.formation-pack-list strong {
-  text-align: right;
-  color: #1f2329;
-}
-
-/* Les prix ressortent nettement */
-.formation-pack-list li:first-child strong {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  color: var(--ink-900);
-}
-
 /* ─── Parcours : la ligne se trace comme une route ────────── */
 
 .journey-line {
@@ -244,11 +134,6 @@ section .journey-line {
 .reveal-ready [data-reveal-group].is-visible > * {
   opacity: 1;
   transform: none;
-}
-
-/* La carte formation garde son effet de survol une fois révélée */
-.reveal-ready [data-reveal-group].is-visible > .formation-card:hover {
-  transform: translateY(-3px);
 }
 
 /* ==========================================================================
@@ -799,29 +684,6 @@ section .journey-line {
     gap: 10px;
     padding: 20px 16px;
   }
-}
-
-/* ─── Bouton « Choisir cette formation » ─────────────────── */
-
-.formation-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
-  font-family: var(--font-display);
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: var(--primary-dark);
-  transition: gap 0.25s var(--ease-out), color 0.2s ease;
-}
-
-.formation-cta .material-symbols-outlined {
-  font-size: 18px;
-}
-
-.formation-cta:hover {
-  gap: 10px;
-  color: var(--primary);
 }
 
 /* ─── Services en ligne ──────────────────────────────────── */

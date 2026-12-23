@@ -4,49 +4,13 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>EduCar - Driving School</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600;700;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
   <link href="./index.css" rel="stylesheet"/>
-  <script id="tailwind-config">
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            background: "#f6f6f7",
-            surface: "#f6f6f7",
-            "surface-container": "#e7e9ec",
-            "surface-container-low": "#eeeff1",
-            "surface-container-lowest": "#ffffff",
-            "surface-container-high": "#e2e4e8",
-            "surface-container-highest": "#d4d7dc",
-            "primary-container": "#dc2626",
-            "on-primary-container": "#ffffff",
-            "on-background": "#1f2329",
-            "on-surface": "#1f2329",
-            tertiary: "#5b6470",
-            secondary: "#1d7f56",
-            "secondary-container": "#2fb37a",
-            "on-secondary-container": "#1f2329"
-          },
-          spacing: {
-            xs: "4px",
-            sm: "12px",
-            md: "24px",
-            lg: "48px",
-            xl: "80px",
-            gutter: "24px"
-          },
-          fontFamily: {
-            sans: ["Atkinson Hyperlegible", "system-ui", "sans-serif"],
-            display: ["Lexend", "system-ui", "sans-serif"]
-          }
-        }
-      }
-    };
-  </script>
+  <!-- Tailwind compilé (npm run build:css), chargé après index.css comme le faisait le CDN -->
+  <link href="./tailwind.css" rel="stylesheet"/>
 </head>
 <body class="flex min-h-screen flex-col bg-background text-on-background">
   <nav class="sticky top-0 z-50 w-full border-b border-zinc-100 bg-white/95 shadow-sm backdrop-blur-md">
@@ -55,7 +19,6 @@
 
       <div class="hidden items-center gap-8 lg:flex">
         <a aria-current="page" class="border-b-2 border-red-500 pb-1 font-bold text-red-700 transition-transform duration-150 active:scale-95" href="./index.html">Accueil</a>
-        <a class="px-1 py-1 font-bold text-zinc-700 transition-colors duration-200 hover:text-red-700" href="#formations">Formations</a>
         <a class="px-1 py-1 font-bold text-zinc-700 transition-colors duration-200 hover:text-red-700" href="#services">Services</a>
         <a class="px-1 py-1 font-bold text-zinc-700 transition-colors duration-200 hover:text-red-700" href="#apropos">A propos</a>
         <a class="px-1 py-1 font-bold text-zinc-700 transition-colors duration-200 hover:text-red-700" href="#faq">FAQ</a>
@@ -74,7 +37,6 @@
 
     <div class="mobile-menu lg:hidden" id="mobile-menu" hidden>
       <a href="./index.html">Accueil</a>
-      <a href="#formations">Formations</a>
       <a href="#services">Services</a>
       <a href="#apropos">A propos</a>
       <a href="#faq">FAQ</a>
@@ -129,8 +91,8 @@
               Commencer maintenant
               <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
             </a>
-            <a class="hero-ghost-btn inline-flex items-center gap-2 rounded-lg px-6 py-4 font-bold" href="#formations">
-              Voir les formations
+            <a class="hero-ghost-btn inline-flex items-center gap-2 rounded-lg px-6 py-4 font-bold" href="#services">
+              Découvrir nos services
             </a>
           </div>
           <ul class="hero-perks">
@@ -159,79 +121,6 @@
         <div class="quick-item">
           <span class="quick-icon material-symbols-outlined">account_balance_wallet</span>
           <div><strong>Portefeuille en ligne</strong><span>Paiements et remboursements</span></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="bg-surface-container-lowest py-xl" id="formations">
-      <div class="mx-auto max-w-7xl px-6">
-        <div class="mb-12 text-center" data-reveal>
-          <p class="section-kicker">Choisissez votre formule</p>
-          <h2 class="text-3xl font-bold uppercase tracking-wide text-zinc-800">Nos Formations</h2>
-          <p class="mx-auto mt-3 max-w-2xl text-tertiary">Du code de la route au permis B, une formule claire pour chaque profil, avec un prix connu à l'avance.</p>
-        </div>
-
-        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group>
-          <article class="group formation-card relative flex flex-col items-center gap-6 rounded-lg bg-zinc-100 p-8 transition-all duration-300 hover:shadow-md">
-            <div class="formation-corner absolute bottom-0 right-0 h-6 w-6 rounded-tl-lg bg-zinc-300"></div>
-            <span class="material-symbols-outlined material-symbol-filled text-6xl text-zinc-700 transition-colors group-hover:text-primary-container">menu_book</span>
-            <h3 class="text-center text-sm font-bold uppercase text-zinc-800 md:text-base">Code</h3>
-            <div class="formation-pack">
-              <p class="formation-pack-title">Formule Theorie</p>
-              <ul class="formation-pack-list">
-                <li><span>Prix formation</span><strong>300 DT</strong></li>
-                <li><span>Volume inclus</span><strong>10h de code</strong></li>
-                <li><span>Bonus</span><strong>1h conduite gratuite</strong></li>
-              </ul>
-            </div>
-            <a class="formation-cta" href="./login.html#register">Choisir cette formation <span class="material-symbols-outlined">arrow_forward</span></a>
-          </article>
-
-          <article class="group formation-card relative flex flex-col items-center gap-6 rounded-lg bg-zinc-100 p-8 transition-all duration-300 hover:shadow-md">
-            <div class="formation-corner absolute bottom-0 right-0 h-6 w-6 rounded-tl-lg bg-zinc-300"></div>
-            <span class="material-symbols-outlined material-symbol-filled text-6xl text-zinc-700 transition-colors group-hover:text-primary-container">directions_car</span>
-            <h3 class="text-center text-sm font-bold uppercase text-zinc-800 md:text-base">Permis B Boite Manuelle</h3>
-            <div class="formation-pack">
-              <p class="formation-pack-title">Formule Complete</p>
-              <ul class="formation-pack-list">
-                <li><span>Prix formation</span><strong>1 200 DT</strong></li>
-                <li><span>Volume inclus</span><strong>20h de conduite</strong></li>
-                <li><span>Ideal pour</span><strong>Apprendre la boite manuelle</strong></li>
-              </ul>
-            </div>
-            <a class="formation-cta" href="./login.html#register">Choisir cette formation <span class="material-symbols-outlined">arrow_forward</span></a>
-          </article>
-
-          <article class="group formation-card relative flex flex-col items-center gap-6 rounded-lg bg-zinc-100 p-8 transition-all duration-300 hover:shadow-md">
-            <div class="formation-corner absolute bottom-0 right-0 h-6 w-6 rounded-tl-lg bg-zinc-300"></div>
-            <span class="material-symbols-outlined material-symbol-filled text-6xl text-zinc-700 transition-colors group-hover:text-primary-container">auto_transmission</span>
-            <h3 class="text-center text-sm font-bold uppercase text-zinc-800 md:text-base">Permis B Automatique</h3>
-            <div class="formation-pack">
-              <p class="formation-pack-title">Formule Confort</p>
-              <ul class="formation-pack-list">
-                <li><span>Prix formation</span><strong>1 100 DT</strong></li>
-                <li><span>Volume inclus</span><strong>20h de conduite</strong></li>
-                <li><span>Ideal pour</span><strong>Une progression plus fluide</strong></li>
-              </ul>
-            </div>
-            <a class="formation-cta" href="./login.html#register">Choisir cette formation <span class="material-symbols-outlined">arrow_forward</span></a>
-          </article>
-
-          <article class="group formation-card relative flex flex-col items-center gap-6 rounded-lg bg-zinc-100 p-8 transition-all duration-300 hover:shadow-md sm:col-span-2 lg:col-span-3">
-            <div class="formation-corner absolute bottom-0 right-0 h-6 w-6 rounded-tl-lg bg-zinc-300"></div>
-            <span class="material-symbols-outlined material-symbol-filled text-6xl text-zinc-700 transition-colors group-hover:text-primary-container">restart_alt</span>
-            <h3 class="text-center text-sm font-bold uppercase text-zinc-800 md:text-base">Recyclage</h3>
-            <div class="formation-pack">
-              <p class="formation-pack-title">Remise a Niveau</p>
-              <ul class="formation-pack-list">
-                <li><span>Prix formation</span><strong>250 DT</strong></li>
-                <li><span>Volume inclus</span><strong>7h de conduite</strong></li>
-                <li><span>Ideal pour</span><strong>Reprendre confiance au volant</strong></li>
-              </ul>
-            </div>
-            <a class="formation-cta" href="./login.html#register">Choisir cette formation <span class="material-symbols-outlined">arrow_forward</span></a>
-          </article>
-
         </div>
       </div>
     </section>
@@ -382,7 +271,7 @@
           </li>
           <li>
             <span class="material-symbols-outlined">receipt_long</span>
-            <div><strong>Tarifs transparents</strong><p>Prix affichés à l'avance, remboursement calculé en cas d'annulation.</p></div>
+            <div><strong>Tarifs transparents</strong><p>90 DT d'inscription, chaque séance payée à sa réservation, remboursement calculé en cas d'annulation.</p></div>
           </li>
         </ul>
         </div>
@@ -457,7 +346,6 @@
       <div>
         <h3 class="mb-4 font-bold uppercase tracking-wide text-white">Liens</h3>
         <div class="grid gap-3">
-          <a class="text-zinc-400 transition-colors duration-200 hover:text-red-500" href="#formations">Formations</a>
           <a class="text-zinc-400 transition-colors duration-200 hover:text-red-500" href="#services">Services</a>
           <a class="text-zinc-400 transition-colors duration-200 hover:text-red-500" href="#apropos">A propos</a>
           <a class="text-zinc-400 transition-colors duration-200 hover:text-red-500" href="#faq">FAQ</a>
