@@ -43,6 +43,8 @@ let selectedDateKey = "";
 let selectedTypeId = SESSION_TYPES[0].id;
 let selectedSlot = "";
 let selectedReclamationIndex = -1;
+// Moniteur affecté au candidat : cible d'une réclamation faite sans réservation.
+let assignedMonitorId = null;
 let serverBookings = [];
 let pendingBookingCancelId = null;
 
@@ -170,8 +172,10 @@ async function loadAssignedMonitor() {
 
   try {
     const monitor = await Api.get("/monitors/me/assigned");
+    assignedMonitorId = monitor && monitor.assigned !== false ? monitor.id ?? null : null;
     renderMonitorProfile(monitor);
   } catch (error) {
+    assignedMonitorId = null;
     renderMonitorProfile({ assigned: false });
     Toast.error(error.message || "Impossible de charger les coordonnees du moniteur.");
   }
@@ -481,29 +485,28 @@ async function confirmBooking() {
       return;
     }
 
-    let savedBooking;
+    // Le prix est toujours calculé par le serveur (tarif horaire x durée).
+    let montant;
     try {
-      savedBooking = await Api.post("/bookings", {
-        date: selectedDateKey,
-        time: selectedSlot,
-        typeId: selectedType.id,
-        duration: selectedType.duration,
-        recyclageBoite: planningUser?.recyclageBoite || "",
-        place: meetingAddress,
-        note
-      });
+      const tarif = await Api.get(`/bookings/tarif?duration=${encodeURIComponent(selectedType.duration)}`);
+      montant = Number(tarif.montant);
     } catch (error) {
-      Toast.error(error.message || "Impossible d'enregistrer la seance.");
+      Toast.error(error.message || "Impossible de calculer le prix de la seance.");
       return;
     }
 
-    await loadServerBookings();
-    await renderUpcomingBookings();
-    renderSlots();
-    confirmedVoucherReservationId = savedBooking?.id || null;
-    document.getElementById("voucher-ready").hidden = !confirmedVoucherReservationId;
-    Toast.success(`Reservation confirmee pour le ${new Date(`${selectedDateKey}T12:00:00`).toLocaleDateString("fr-FR")} a ${selectedSlot}.`);
-    resetBookingSelection();
+    // La réservation n'est créée qu'au paiement, dans la fenêtre de paiement (même interface que la formation).
+    sessionStorage.setItem("pendingBooking", JSON.stringify({
+      date: selectedDateKey,
+      time: selectedSlot,
+      typeId: selectedType.id,
+      duration: selectedType.duration,
+      recyclageBoite: planningUser?.recyclageBoite || "",
+      place: meetingAddress,
+      note
+    }));
+    const dateLabel = new Date(`${selectedDateKey}T12:00:00`).toLocaleDateString("fr-FR");
+    openSeancePayment(`${selectedType.label} - ${dateLabel} a ${selectedSlot}`, montant);
     return;
   }
 // For users without API session, we store bookings locally and check for conflicts in the local storage
@@ -655,13 +658,23 @@ async function submitReclamation(event) {
     return;
   }
 
+  // Une réclamation n'est liée à une réservation que si elle porte sur une séance enregistrée ;
+  // sinon elle vise directement le moniteur.
+  const cible = booking?.serverId
+    ? { reservationRef: `booking#${booking.serverId}` }
+    : { personneConcerneeId: booking?.monitorId || assignedMonitorId };
+
+  if (!cible.reservationRef && !cible.personneConcerneeId) {
+    Toast.error("Aucun moniteur ne vous est encore affecte.");
+    return;
+  }
+
   button.disabled = true;
 
   try {
     const attachment = await readAttachment(file);
     await Api.post("/reclamations", {
-      utilisateurId: planningUser?.id,
-      reservationRef: booking ? (booking.serverId ? `booking#${booking.serverId}` : `${booking.date} ${booking.time}`) : "Coordonnees moniteur",
+      ...cible,
       raison: reason,
       ...attachment
     });
@@ -682,6 +695,48 @@ document.getElementById("prev-month-btn").addEventListener("click", function () 
 document.getElementById("next-month-btn").addEventListener("click", function () {
   monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1);
   renderCalendar();
+});
+
+// ------------------------------------------------------------------ Paiement de la séance (wallet)
+
+function openSeancePayment(label, montant) {
+  const overlay = document.getElementById("seance-payment-overlay");
+  document.getElementById("seance-payment-frame").src =
+    `wallet.html?embedded=1&mode=seance&formation=${encodeURIComponent(label)}&amount=${encodeURIComponent(montant)}`;
+  overlay.classList.add("open");
+  overlay.setAttribute("aria-hidden", "false");
+}
+
+function closeSeancePayment() {
+  const overlay = document.getElementById("seance-payment-overlay");
+  overlay.classList.remove("open");
+  overlay.setAttribute("aria-hidden", "true");
+  setTimeout(() => { document.getElementById("seance-payment-frame").src = ""; }, 180);
+}
+
+/** Paiement accepté : la séance est réservée, on rafraîchit le planning et on remet le voucher. */
+async function onSeancePaid(reservationId) {
+  const dateLabel = selectedDateKey ? new Date(`${selectedDateKey}T12:00:00`).toLocaleDateString("fr-FR") : "";
+  const slot = selectedSlot;
+  await loadServerBookings();
+  await renderUpcomingBookings();
+  renderSlots();
+  confirmedVoucherReservationId = reservationId || null;
+  document.getElementById("voucher-ready").hidden = !confirmedVoucherReservationId;
+  Toast.success(dateLabel ? `Seance payee et reservee le ${dateLabel} a ${slot}.` : "Seance payee et reservee.");
+  resetBookingSelection();
+  if (confirmedVoucherReservationId) {
+    downloadVoucher(confirmedVoucherReservationId);
+  }
+}
+
+window.addEventListener("message", (event) => {
+  if (event.origin !== window.location.origin) return;
+  if (event.data?.type === "EduCar-wallet-close") closeSeancePayment();
+  if (event.data?.type === "EduCar-seance-paid") onSeancePaid(event.data.reservationId);
+});
+document.getElementById("seance-payment-overlay").addEventListener("click", (event) => {
+  if (event.target === event.currentTarget) closeSeancePayment();
 });
 
 document.getElementById("book-btn").addEventListener("click", confirmBooking);

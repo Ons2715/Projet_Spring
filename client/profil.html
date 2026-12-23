@@ -6,6 +6,7 @@
     <title>EduCar - Profil</title>
     <link rel="stylesheet" href="shared.css" />
     <link rel="stylesheet" href="dashboardClient.css" />
+    <link rel="stylesheet" href="finance.css" />
   </head>
   <body>
     <div class="client-shell">
@@ -31,6 +32,7 @@
           <a class="btn btn-outline" id="profile-back-link" href="./dashboardClient.html">Retour</a>
         </header>
 
+        <div class="profile-layout" id="profile-layout">
         <section class="card">
           <div class="card-body">
             <div class="profile-photo-panel">
@@ -86,6 +88,25 @@
             </form>
           </div>
         </section>
+
+        <!-- Colonne droite : remboursements du candidat (calculés par le serveur) -->
+        <section class="card profile-refunds-card" id="profile-refunds-card">
+          <div class="card-body">
+            <div class="section-header">
+              <div>
+                <p class="client-kicker">Remboursements</p>
+                <h2 class="h3">Mes remboursements</h2>
+              </div>
+              <span class="badge badge-primary" id="profile-refund-count">0</span>
+            </div>
+            <div class="profile-refund-total" id="profile-refund-total"></div>
+            <div class="profile-refund-list" id="profile-refund-list">
+              <div class="finance-empty">Chargement...</div>
+            </div>
+            <p class="finance-note" id="profile-cancel-policy"></p>
+          </div>
+        </section>
+        </div>
       </main>
     </div>
 
@@ -160,7 +181,7 @@
         }
 
         try {
-          const profile = await Api.get(`/users/${user.id}`);
+          const profile = await Api.get("/users/me");
           applyServerProfile(profile);
         } catch (error) {
           Toast.error(error.message || "Impossible de charger le profil.");
@@ -243,6 +264,69 @@
       });
 
       loadProfile();
+
+      // ---------------------------------------------------------------- Remboursements (colonne droite)
+
+      function renderRefunds(refunds) {
+        const list = document.getElementById("profile-refund-list");
+        document.getElementById("profile-refund-count").textContent = String(refunds.length);
+
+        const effectues = refunds.filter((r) => r.statut === "EFFECTUE");
+        const total = effectues.reduce((sum, r) => sum + Number(r.montant || 0), 0);
+        document.getElementById("profile-refund-total").innerHTML = refunds.length
+          ? `<span>Total rembourse</span><strong>${Finance.money(total)}</strong>`
+          : "";
+
+        if (!refunds.length) {
+          list.innerHTML = `<div class="finance-empty">Aucun remboursement pour le moment.</div>`;
+          return;
+        }
+
+        list.innerHTML = refunds.map((r) => `
+          <article class="profile-refund-item">
+            <div class="profile-refund-head">
+              <strong>Seance #${Finance.escape(r.reservationId)}</strong>
+              <span class="profile-refund-amount">${Finance.money(r.montant)}</span>
+            </div>
+            <div class="profile-refund-meta">
+              ${Finance.refundBadge(r.statut)}${r.simule ? `<span class="finance-sim-tag">TEST</span>` : ""}
+              <span>Seance du ${Finance.dateTime(r.dateSeance)}</span>
+            </div>
+            <div class="profile-refund-meta">
+              <span>Demande : ${Finance.dateTime(r.dateDemande)}</span>
+              <span>Rembourse le : ${Finance.dateTime(r.dateRemboursement)}</span>
+            </div>
+            ${r.referenceTransaction ? `<small class="profile-refund-ref">Ref. ${Finance.escape(r.referenceTransaction)}</small>` : ""}
+          </article>`).join("");
+      }
+
+      async function loadRefunds() {
+        const card = document.getElementById("profile-refunds-card");
+        // Les remboursements ne concernent que les candidats connectés.
+        if (isMonitor || !Auth.getToken()) {
+          card.hidden = true;
+          document.getElementById("profile-layout").classList.add("profile-layout-single");
+          return;
+        }
+        try {
+          renderRefunds(await Api.get("/remboursements/me"));
+        } catch (error) {
+          document.getElementById("profile-refund-list").innerHTML =
+            `<div class="finance-empty">${Finance.escape(error.message || "Impossible de charger les remboursements.")}</div>`;
+        }
+        try {
+          const p = await Api.get("/annulations/politique");
+          document.getElementById("profile-cancel-policy").innerHTML =
+            `Regles : plus de ${p.seuilRemboursementTotalHeures} h avant la seance, ${p.pourcentageRemboursementTotal} % rembourse ;
+            entre ${p.seuilRemboursementPartielHeures} h et ${p.seuilRemboursementTotalHeures} h, ${p.pourcentageRemboursementPartiel} % ;
+            moins de ${p.seuilRemboursementPartielHeures} h, ${p.pourcentageRemboursementTardif} %.
+            Seance annulee par le moniteur : ${p.pourcentageRemboursementAnnulationMoniteur} %. Absence : aucun remboursement.`;
+        } catch {
+          // La politique est informative : rien à afficher si elle est indisponible.
+        }
+      }
+
+      loadRefunds();
     </script>
   </body>
 </html>

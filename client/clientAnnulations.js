@@ -48,9 +48,8 @@ async function confirmClientCancel() {
   confirmBtn.disabled = true;
   try {
     const result = await Api.post(`/annulations/reservations/${clientCancelReservationId}/candidat`, {});
-    const refund = result.remboursement;
     Toast.success(Number(result.montantRemboursement) > 0
-      ? `Seance annulee. Remboursement de ${Finance.money(result.montantRemboursement)} : ${refund ? refund.statut.replace("_", " ").toLowerCase() : "en attente"}.`
+      ? `Seance annulee. Remboursement de ${Finance.money(result.montantRemboursement)} en attente de validation par l'administration.`
       : "Seance annulee.");
     closeClientCancel();
     if (typeof renderHistory === "function") await renderHistory();

@@ -317,6 +317,24 @@
         errorBox.textContent = message;
         errorBox.classList.toggle("show", Boolean(message));
       }
+
+      // Erreur renvoyée par l'étape de paiement (ex. email déjà utilisé) : on la réaffiche ici
+      // et on préremplit le formulaire pour que l'utilisateur corrige seulement l'email.
+      function restoreRegisterError() {
+        const message = sessionStorage.getItem("registerError");
+        if (!message) return;
+        sessionStorage.removeItem("registerError");
+        const pending = JSON.parse(sessionStorage.getItem("pendingRegistration") || "null");
+        if (pending) {
+          document.getElementById("reg-firstname").value = pending.firstName || "";
+          document.getElementById("reg-lastname").value = pending.lastName || "";
+          document.getElementById("reg-email").value = pending.email || "";
+          document.getElementById("reg-phone").value = pending.telephone || "";
+          document.getElementById("reg-address").value = pending.adresse || "";
+        }
+        setRegisterError(message);
+        document.getElementById("reg-email").focus();
+      }
 //pour les cards de formation dans la page de choix de formation
       function setPhotoError(message = "") {
         const errorBox = document.getElementById("photo-error");
@@ -466,7 +484,10 @@
       });
 
       // Check URL hash on load
-      if (location.hash === "#register") switchTab("register");
+      if (location.hash === "#register") {
+        switchTab("register");
+        restoreRegisterError();
+      }
       else if (location.hash === "#forgot") openForgot();
 
       document.getElementById("profile-photo").addEventListener("change", function () {
@@ -600,6 +621,10 @@
 
         try {
           const data = await Api.post("/auth/login", { email, password });
+          if (data.user.photo) {
+            data.user.avatar = data.user.photo;
+            ProfilePhotos.set(data.user.email, data.user.photo);
+          }
           Auth.set(data.user);
           Auth.setToken(data.token);
           Toast.success(`Bienvenue, ${data.user.firstName || data.user.name || "EduCar"} !`);
@@ -645,6 +670,21 @@
         if (fields.password.length < 8) {
           setRegisterError("Le mot de passe doit faire au moins 8 caracteres.");
           return;
+        }
+
+        btn.disabled = true;
+        try {
+          const { disponible } = await Api.get(`/auth/email-disponible?email=${encodeURIComponent(fields.email)}`);
+          if (!disponible) {
+            setRegisterError("Cette adresse email existe déjà.");
+            document.getElementById("reg-email").focus();
+            return;
+          }
+        } catch (err) {
+          setRegisterError(err.message || "Impossible de vérifier l'adresse email.");
+          return;
+        } finally {
+          btn.disabled = false;
         }
 
         sessionStorage.setItem("pendingRegistration", JSON.stringify({

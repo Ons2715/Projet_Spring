@@ -58,7 +58,7 @@
                 </div>
                 <div class="client-profile-heading">
                   <div class="client-profile-title-row">
-                    <h2 class="h4" id="client-name-label">Candidat EduCar</h2>
+                    <h2 class="h4" id="client-name-label" >Candidat EduCar</h2>
                     <span class="badge badge-primary" id="client-formation-badge">Aucune formation</span>
                   </div>
                   <p class="text-muted" id="client-hours-label">0 / 0 h effectuees</p>
@@ -348,9 +348,17 @@
         document.getElementById("client-formation-badge").textContent = formation;
         document.getElementById("client-hours-label").textContent = `${done} / ${total} h effectuees`;
 
-        const photo = currentUser.photo || currentUser.avatar || (user && (user.photo || user.avatar));
+        // Photo choisie à l'inscription ou dans le profil : serveur d'abord, sinon copie locale.
+        const photo = currentUser.photo || currentUser.avatar
+          || (user && (user.photo || user.avatar))
+          || ProfilePhotos.get(currentUser.email);
         if (photo) {
           document.getElementById("client-profile-photo").innerHTML = `<img src="${escapeHtml(photo)}" alt="Photo de profil" />`;
+          if (user && profile && profile.photo) {
+            user.photo = user.avatar = profile.photo;
+            Auth.set(user);
+            ProfilePhotos.set(user.email, profile.photo);
+          }
         }
       }
 // We load the user's profile from the API to get the most up-to-date information for the dashboard summary. If the API call fails, we still render the summary with whatever information we have from the local session.
@@ -361,7 +369,7 @@
         }
 
         try {
-          const profile = await Api.get(`/users/${user.id}`);
+          const profile = await Api.get("/users/me");
           renderClientSummary(profile);
         } catch {
           renderClientSummary(null);

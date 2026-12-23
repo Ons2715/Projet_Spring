@@ -60,13 +60,72 @@ function updateAssignedMonitorPreview() {
   input.value = getMonitorForFormation(document.getElementById("admin-formation").value);
 }
 
+// Compte en cours de modification (null = création d'un nouveau compte).
+let editingUserId = null;
+
+/** Bascule la fenêtre entre "Ajouter" et "Modifier" (rôle figé et mot de passe masqué en modification). */
+function setUserModalMode(user) {
+  editingUserId = user ? user.id : null;
+  const editing = Boolean(user);
+  document.getElementById("user-modal-kicker").textContent = editing ? "Modifier le profil" : "Nouveau profil";
+  document.getElementById("user-modal-title").textContent = editing ? user.nom : "Ajouter un utilisateur";
+  document.getElementById("save-user-btn").textContent = editing ? "Enregistrer" : "Ajouter";
+  document.getElementById("admin-profile-switch").hidden = editing;
+  document.getElementById("password-group").hidden = editing;
+  document.getElementById("admin-password").required = !editing;
+}
+
 function openUserModal() {
+  document.getElementById("admin-user-form").reset();
+  setUserModalMode(null);
   document.getElementById("user-modal").classList.add("open");
   updateFormByRole();
 }
 
+function openEditUser(id) {
+  const user = findUser(id);
+  if (!user) return;
+  const form = document.getElementById("admin-user-form");
+  form.reset();
+  setUserModalMode(user);
+
+  const [firstName, ...rest] = String(user.nom || "").trim().split(/\s+/);
+  document.getElementById("admin-role").value = user.role;
+  document.getElementById("admin-firstname").value = firstName || "";
+  document.getElementById("admin-lastname").value = rest.join(" ");
+  document.getElementById("admin-email").value = user.email || "";
+  document.getElementById("admin-phone").value = user.telephone || "";
+  document.getElementById("admin-address").value = user.adresse || "";
+  if (user.id_formation) document.getElementById("admin-formation").value = String(user.id_formation);
+  if (user.voiture) document.getElementById("admin-car").value = user.voiture;
+
+  document.getElementById("user-modal").classList.add("open");
+  // Après reset() (asynchrone côté navigateur) : rôle, voiture et aperçu restent ceux du compte.
+  window.setTimeout(() => {
+    document.getElementById("admin-role").value = user.role;
+    updateFormByRole();
+    if (user.voiture) document.getElementById("admin-car").value = user.voiture;
+    updatePhotoPreview(user.photo || "");
+  }, 0);
+}
+
 function closeUserModal() {
   document.getElementById("user-modal").classList.remove("open");
+  setUserModalMode(null);
+}
+
+// ------------------------------------------------------------------ Boutons d'action de chaque ligne
+
+function actionsMenu(user) {
+  const isStudent = user.role === "eleve";
+  return `
+    <div class="admin-row-actions">
+      ${user.actif === false
+        ? `<button class="btn btn-sm admin-btn-activate" type="button" onclick="toggleUserStatus(${user.id}, true)">Activer</button>`
+        : `<button class="btn btn-sm admin-btn-deactivate" type="button" onclick="toggleUserStatus(${user.id}, false)">Desactiver</button>`}
+      ${isStudent ? `<button class="btn btn-outline btn-sm" type="button" onclick="showRefunds(${user.id})">Remboursements</button>` : ""}
+      <button class="btn btn-outline btn-sm" type="button" onclick="showReclamations(${user.id})">Reclamations</button>
+    </div>`;
 }
 
 function updatePhotoPreview(photo = "") {
@@ -102,11 +161,31 @@ function userPhotoCell(user) {
   return `<div class="admin-user-photo">${getInitials(user.nom)}</div>`;
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function hoursLabel(hours) {
+  const totalMinutes = Math.round(Number(hours || 0) * 60);
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
+}
+
+/** Heures de conduite effectuées (séances terminées). */
 function formatHours(user) {
   if (user.role !== "eleve") return "-";
-  const done = user.heures_effectuees ?? 0;
-  const total = user.heures_totales ?? "-";
-  return `${done} / ${total} h`;
+  const done = hoursLabel(user.resume_seances?.heures_effectuees);
+  return done;
+}
+
+function formatDate(value) {
+  return value ? new Date(value).toLocaleDateString("fr-FR") : "-";
 }
 
 function renderUsers() {
@@ -126,32 +205,43 @@ function renderUsers() {
   document.getElementById("students-table-body").innerHTML = students.length ? students.map((user) => `
     <tr>
       <td>${userPhotoCell(user)}</td>
-      <td>${user.nom || "-"}</td>
-      <td>${user.email || "-"}</td>
-      <td>${user.telephone || "-"}</td>
-      <td>${user.formation_nom || "Aucune formation"}</td>
+      <td>${escapeHtml(user.nom || "-")}${user.actif === false ? ` <span class="badge badge-danger">Inactif</span>` : ""}</td>
+      <td>${escapeHtml(user.email || "-")}</td>
+      <td>${escapeHtml(user.telephone || "-")}</td>
+      <td>${escapeHtml(user.formation_nom || "Aucune formation")}</td>
       <td><span class="badge badge-accent">${formatHours(user)}</span></td>
-      <td>${user.encadre_par || "Aucun moniteur"}</td>
-      <td>${user.date_creation ? new Date(user.date_creation).toLocaleDateString("fr-FR") : "-"}</td>
-      <td><button class="btn btn-outline btn-sm" type="button" onclick="deleteUserAccount(${user.id}, '${String(user.nom || "").replace(/'/g, "\\'")}')">Supprimer</button></td>
+      <td>${escapeHtml(user.encadre_par || "Aucun moniteur")}</td>
+      <td>${formatDate(user.date_creation)}</td>
+      <td>
+        ${actionsMenu(user)}
+      </td>
     </tr>
   `).join("") : `<tr><td colspan="9"><div class="admin-empty">Aucun candidat trouve.</div></td></tr>`;
 
-  document.getElementById("monitors-table-body").innerHTML = monitors.length ? monitors.map((user) => `
+  document.getElementById("monitors-table-body").innerHTML = monitors.length ? monitors.map((user) => {
+    const seances = user.resume_seances || {};
+    return `
     <tr>
       <td>${userPhotoCell(user)}</td>
-      <td>${user.nom || "-"}</td>
-      <td>${user.email || "-"}</td>
-      <td>${user.telephone || "-"}</td>
-      <td>${user.voiture || user.voiture_affectee || "-"}</td>
-      <td>${user.date_creation ? new Date(user.date_creation).toLocaleDateString("fr-FR") : "-"}</td>
-      <td><button class="btn btn-outline btn-sm" type="button" onclick="deleteUserAccount(${user.id}, '${String(user.nom || "").replace(/'/g, "\\'")}')">Supprimer</button></td>
-    </tr>
-  `).join("") : `<tr><td colspan="7"><div class="admin-empty">Aucun moniteur trouve.</div></td></tr>`;
+      <td>${escapeHtml(user.nom || "-")}</td>
+      <td>${escapeHtml(user.email || "-")}</td>
+      <td>${escapeHtml(user.telephone || "-")}</td>
+      <td>${escapeHtml(user.adresse || "-")}</td>
+      <td>${escapeHtml(user.formation_nom || "-")}</td>
+      <td>${escapeHtml(user.voiture || "-")}</td>
+      <td><span class="badge badge-accent">${seances.terminees ?? 0} / ${seances.total ?? 0}</span><small class="admin-cell-hint">${hoursLabel(seances.heures_effectuees)} de conduite</small></td>
+      <td>${user.actif === false ? `<span class="badge badge-danger">Inactif</span>` : `<span class="badge badge-success">Actif</span>`}</td>
+      <td>${formatDate(user.date_creation)}</td>
+      <td>
+        ${actionsMenu(user)}
+      </td>
+    </tr>`;
+  }).join("") : `<tr><td colspan="11"><div class="admin-empty">Aucun moniteur trouve.</div></td></tr>`;
 }
 
 async function loadUsers() {
-  adminUsers = await Api.get("/users");
+  // Route admin : comptes joints à leur formation, moniteur, voiture et résumé des séances.
+  adminUsers = await Api.get("/admin/users");
   renderUsers();
   updateAssignedMonitorPreview();
 }
@@ -174,16 +264,30 @@ async function createUser(event) {
       nom: `${document.getElementById("admin-firstname").value.trim()} ${document.getElementById("admin-lastname").value.trim()}`.trim(),
       email: document.getElementById("admin-email").value.trim(),
       telephone: phone,
-      adresse: document.getElementById("admin-address").value.trim(),
-      password: document.getElementById("admin-password").value
+      adresse: document.getElementById("admin-address").value.trim()
     };
 
     if (role === "moniteur") {
       payload.voiture = document.getElementById("admin-car").value;
     }
     payload.formationId = document.getElementById("admin-formation").value;
+    if (selectedProfilePhoto) {
+      payload.photo = selectedProfilePhoto;
+    }
 
-    const createdUser = await Api.post("/users", payload);
+    // Modification : le rôle et le mot de passe ne changent pas ici.
+    if (editingUserId) {
+      delete payload.role;
+      await Api.put(`/admin/users/${editingUserId}`, payload);
+      if (selectedProfilePhoto) ProfilePhotos.set(payload.email, selectedProfilePhoto);
+      Toast.success("Profil modifie.");
+      closeUserModal();
+      await loadUsers();
+      return;
+    }
+
+    payload.password = document.getElementById("admin-password").value;
+    const createdUser = await Api.post("/admin/users", payload);
     if (selectedProfilePhoto) {
       ProfilePhotos.set(payload.email, selectedProfilePhoto);
       if (createdUser?.email && createdUser.email !== payload.email) {
@@ -205,20 +309,108 @@ async function createUser(event) {
   }
 }
 
-async function deleteUserAccount(id, name) {
-  const confirmed = window.confirm(`Supprimer le compte de ${name || "cet utilisateur"} ? Cette action est definitive.`);
-  if (!confirmed) {
+/** Les comptes ne sont jamais supprimés : on les désactive (historique conservé) ou on les réactive. */
+async function toggleUserStatus(id, actif) {
+  const name = findUser(id)?.nom || "cet utilisateur";
+  const message = actif
+    ? `Reactiver le compte de ${name} ?`
+    : `Desactiver le compte de ${name} ? Il sera deconnecte et ne pourra plus se connecter.`;
+  if (!window.confirm(message)) {
     return;
   }
 
   try {
-    await Api.delete(`/users/${id}`);
-    Toast.success("Compte supprime.");
+    await Api.patch(`/admin/users/${id}/statut`, { actif });
+    Toast.success(actif ? "Compte reactive." : "Compte desactive.");
     await loadUsers();
   } catch (error) {
     Toast.error(error.message);
   }
 }
+
+// ------------------------------------------------------------------ Remboursements / réclamations d'un compte
+
+function findUser(id) {
+  return adminUsers.find((user) => user.id === id);
+}
+
+function openDetailModal(kicker, title, bodyHtml) {
+  document.getElementById("admin-detail-kicker").textContent = kicker;
+  document.getElementById("admin-detail-title").textContent = title;
+  document.getElementById("admin-detail-body").innerHTML = bodyHtml;
+  document.getElementById("admin-detail-modal").classList.add("open");
+}
+
+function closeDetailModal() {
+  document.getElementById("admin-detail-modal").classList.remove("open");
+}
+
+async function showRefunds(id) {
+  const user = findUser(id);
+  openDetailModal("Remboursements", user?.nom || "Candidat", `<div class="admin-empty">Chargement...</div>`);
+  try {
+    const refunds = await Api.get(`/remboursements/eleve/${id}`);
+    const total = refunds.filter((r) => r.statut === "EFFECTUE").reduce((sum, r) => sum + Number(r.montant || 0), 0);
+    document.getElementById("admin-detail-body").innerHTML = refunds.length ? `
+      <p class="admin-detail-summary">${refunds.length} remboursement${refunds.length > 1 ? "s" : ""} - total rembourse : <strong>${Finance.money(total)}</strong></p>
+      <div class="admin-table-wrap">
+        <table class="table finance-table">
+          <thead><tr><th>Seance</th><th>Montant</th><th>Statut</th><th>Demande</th><th>Rembourse le</th><th>Reference</th></tr></thead>
+          <tbody>
+            ${refunds.map((r) => `
+              <tr>
+                <td>#${r.reservationId}<small>${Finance.dateTime(r.dateSeance)}</small></td>
+                <td class="finance-amount-credit">${Finance.money(r.montant)}</td>
+                <td>${Finance.refundBadge(r.statut)}${r.simule ? `<span class="finance-sim-tag">TEST</span>` : ""}</td>
+                <td>${Finance.dateTime(r.dateDemande)}</td>
+                <td>${Finance.dateTime(r.dateRemboursement)}</td>
+                <td>${escapeHtml(r.referenceTransaction || "-")}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>` : `<div class="admin-empty">Aucun remboursement pour ce candidat.</div>`;
+  } catch (error) {
+    document.getElementById("admin-detail-body").innerHTML = `<div class="admin-empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+async function showReclamations(id) {
+  const user = findUser(id);
+  openDetailModal("Reclamations", user?.nom || "Utilisateur", `<div class="admin-empty">Chargement...</div>`);
+  try {
+    const all = await Api.get("/reclamations");
+    // Réclamations faites par ce compte ou le visant.
+    const items = all.filter((r) => r.utilisateur_id === id || r.personne_concernee_id === id);
+    document.getElementById("admin-detail-body").innerHTML = items.length ? `
+      <div class="admin-reclamation-list">
+        ${items.map((r) => {
+          const parLui = r.utilisateur_id === id;
+          const autre = parLui
+            ? `Contre : ${escapeHtml(r.personne_concernee_nom || "-")}`
+            : `Par : ${escapeHtml(r.utilisateur_nom || "-")}`;
+          return `
+            <article class="admin-reclamation-item">
+              <div class="admin-reclamation-head">
+                <strong>${parLui ? "Faite par ce compte" : "Visant ce compte"} - ${autre}</strong>
+                <span class="badge ${r.statut === "traitee" ? "badge-success" : "badge-warning"}">${r.statut === "traitee" ? "Traitee" : "Nouvelle"}</span>
+              </div>
+              <div class="admin-reclamation-meta">
+                <span>Recue le ${r.date_creation ? new Date(r.date_creation).toLocaleString("fr-FR") : "-"}</span>
+                ${r.reservation_id ? `<span>Seance #${r.reservation_id}</span>` : ""}
+              </div>
+              <p class="admin-reclamation-reason">${escapeHtml(r.raison)}</p>
+            </article>`;
+        }).join("")}
+      </div>` : `<div class="admin-empty">Aucune reclamation pour ce compte.</div>`;
+  } catch (error) {
+    document.getElementById("admin-detail-body").innerHTML = `<div class="admin-empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+document.getElementById("close-admin-detail").addEventListener("click", closeDetailModal);
+document.getElementById("admin-detail-modal").addEventListener("click", function (event) {
+  if (event.target === this) closeDetailModal();
+});
 
 ensureAdmin();
 document.getElementById("admin-logout-link").addEventListener("click", () => Auth.clear());

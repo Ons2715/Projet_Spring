@@ -3,19 +3,29 @@ if (isEmbedded) {
   document.body.classList.add('embedded');
 }
 
+// "formation" (par défaut) : paiement de l'inscription ; "seance" : paiement d'une séance de conduite.
+const walletMode = new URLSearchParams(window.location.search).get('mode') === 'seance' ? 'seance' : 'formation';
+
 let currentStep = 1;
 let selectedMethod = null;
 let selectedAmount = normalizeAmount(new URLSearchParams(window.location.search).get('amount')) || 90;
 let selectedFormation = new URLSearchParams(window.location.search).get('formation') || 'Formation EduCar';
 
-const fmt = (n) => Number(n).toLocaleString('fr-TN', { minimumFractionDigits: 0 }) + ' DT';
+const fmt = (n) => Number(n).toLocaleString('fr-TN', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' DT';
 
 function getEl(id) {
   return document.getElementById(id);
 }
 
+/** Montant passé dans l'URL ("60", "60.00", "60,5") : les décimales sont conservées. */
 function normalizeAmount(rawValue) {
-  return Number(String(rawValue || '').replace(/[^\d]/g, '')) || 0;
+  const value = Number(String(rawValue || '').replace(',', '.').replace(/[^\d.]/g, ''));
+  return Number.isFinite(value) ? value : 0;
+}
+
+if (walletMode === 'seance') {
+  getEl('wallet-title').textContent = 'Paiement de la seance';
+  getEl('sum-formation-label').textContent = 'Seance';
 }
 
 function selectMethod(label, hint) {
@@ -116,6 +126,10 @@ async function handleConfirmPayment() {
   btn.disabled = true;
   try {
     await new Promise((resolve) => setTimeout(resolve, 900));
+    if (walletMode === 'seance') {
+      await payerSeance();
+      return;
+    }
     await finalizeSelectedFormation();
     getEl('success-amount').textContent = fmt(selectedAmount);
     getEl('success-method').textContent = `${selectedFormation} - ${selectedMethod?.label ?? ''}`;
@@ -124,10 +138,50 @@ async function handleConfirmPayment() {
       if (currentStep === 4) goClientSpace();
     }, 1800);
   } catch (err) {
+    // Email déjà utilisé : l'erreur concerne le formulaire d'inscription, on y renvoie l'utilisateur.
+    if (walletMode === 'formation' && err.status === 409 && sessionStorage.getItem("pendingRegistration")) {
+      sessionStorage.setItem("registerError", err.message || "Cette adresse email existe déjà.");
+      top.location.href = "login.html#register";
+      return;
+    }
     error.textContent = err.message || "Le paiement ou l'inscription n'a pas pu être finalisé.";
     btn.classList.remove('loading');
     btn.textContent = `Réessayer ${fmt(selectedAmount)}`;
     btn.disabled = false;
+  }
+}
+
+/**
+ * Séance de conduite : la réservation préparée par la page de planification (sessionStorage
+ * "pendingBooking") est créée AVEC la carte ; le serveur encaisse et refuse la réservation
+ * si le paiement échoue. La page parente récupère ensuite le voucher.
+ */
+async function payerSeance() {
+  const pending = JSON.parse(sessionStorage.getItem('pendingBooking') || 'null');
+  if (!pending) {
+    throw new Error('Seance introuvable. Fermez cette fenetre et choisissez de nouveau votre creneau.');
+  }
+  const booking = await Api.post('/bookings', {
+    ...pending,
+    paiement: {
+      titulaire: getEl('card-name').value.trim(),
+      numero: getEl('card-num').value.replace(/\s/g, ''),
+      expiration: getEl('card-expiry').value.trim(),
+      cvv: getEl('card-cvv').value.trim()
+    }
+  });
+  sessionStorage.removeItem('pendingBooking');
+
+  const montant = booking?.paiement?.montant ?? selectedAmount;
+  getEl('success-text').innerHTML = `Votre paiement de <strong>${fmt(montant)}</strong> a ete valide. `
+    + `Votre seance est reservee : le voucher se telecharge automatiquement.`;
+  getEl('success-method').textContent = `${selectedFormation} - ${selectedMethod?.label ?? ''}`;
+  getEl('success-btn').textContent = 'Fermer';
+  getEl('success-btn').onclick = closeModal;
+  goStep(4);
+
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'EduCar-seance-paid', reservationId: booking?.id ?? null }, '*');
   }
 }
 

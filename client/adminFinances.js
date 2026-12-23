@@ -40,11 +40,29 @@ function renderCancellations() {
           <td>${a.delaiMinutes >= 0 ? Finance.delay(a.delaiMinutes) + " avant" : "apres l'heure"}</td>
           <td>${Finance.money(a.montantSeance)}</td>
           <td>${Finance.money(a.montantRemboursement)}<small>${a.pourcentageRemboursement} %</small></td>
-          <td>${Number(a.indemniteMoniteur) > 0 ? `<span class="finance-amount-credit">${Finance.money(a.indemniteMoniteur)}</span>` : Finance.money(0)}</td>
+          <td>${renderIndemnite(a)}</td>
           <td>${a.remboursement ? Finance.refundBadge(a.remboursement.statut) : "-"}</td>
         </tr>`).join("")}
       </tbody>
     </table>`;
+}
+
+function renderIndemnite(a) {
+  if (!(Number(a.indemniteMoniteur) > 0)) return Finance.money(0);
+  const montant = `<span class="finance-amount-credit">${Finance.money(a.indemniteMoniteur)}</span>`;
+  if (a.indemniteValidee) return `${montant}<small>Validee - creditee au moniteur</small>`;
+  return `${montant}<small>En attente de validation</small>
+    <div class="finance-actions"><button class="btn btn-primary btn-sm" type="button" onclick="validateIndemnity(${a.id})">Valider l'indemnite</button></div>`;
+}
+
+async function validateIndemnity(id) {
+  try {
+    await Api.post(`/annulations/${id}/indemnite/valider`, {});
+    Toast.success("Indemnite validee et creditee au portefeuille du moniteur.");
+    await loadAll();
+  } catch (error) {
+    Toast.error(error.message);
+  }
 }
 
 // ----------------------------------------------------------------- Remboursements
@@ -68,12 +86,24 @@ function renderRefunds() {
           <td>${Finance.escape(r.referenceTransaction || "-")}<small>${Finance.escape(r.passerelle || "")} - ${r.tentatives} tentative(s)</small></td>
           <td>${r.statut === "EFFECTUE" ? "" : `
             <div class="finance-actions">
-              <button class="btn btn-outline btn-sm" type="button" onclick="retryRefund(${r.id})">Relancer</button>
+              ${r.tentatives > 0
+                ? `<button class="btn btn-outline btn-sm" type="button" onclick="retryRefund(${r.id})">Relancer</button>`
+                : `<button class="btn btn-primary btn-sm" type="button" onclick="validateRefund(${r.id})">Valider</button>`}
               <button class="btn btn-ghost btn-sm" type="button" onclick="openManualRefund(${r.id})">Confirmer manuellement</button>
             </div>`}</td>
         </tr>`).join("")}
       </tbody>
     </table>`;
+}
+
+async function validateRefund(id) {
+  try {
+    const r = await Api.post(`/remboursements/${id}/valider`, {});
+    Toast[r.statut === "EFFECTUE" ? "success" : "error"](`Remboursement #${id} : ${r.statut}`);
+    await loadAll();
+  } catch (error) {
+    Toast.error(error.message);
+  }
 }
 
 async function retryRefund(id) {

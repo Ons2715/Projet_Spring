@@ -196,7 +196,7 @@
       }
 
       try {
-        const profile = await Api.get(`/users/${monitorUser.id}`);
+        const profile = await Api.get("/users/me");
         applyServerProfile(profile);
         syncMonitorProfile();
       } catch (error) {

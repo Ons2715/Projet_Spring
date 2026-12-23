@@ -78,8 +78,16 @@ const Api = {
     });
     const data = await response.json().catch(() => ({}));
 
+    // Jeton JWT expiré ou révoqué (mot de passe changé, compte désactivé) : retour à la connexion.
+    if (response.status === 401 && token && !location.pathname.endsWith("login.html")) {
+      Auth.clear();
+      top.location.href = "login.html";
+    }
+
     if (!response.ok) {
-      throw new Error(data.error || "Une erreur est survenue. Veuillez reessayer.");
+      const error = new Error(data.error || "Une erreur est survenue. Veuillez reessayer.");
+      error.status = response.status;
+      throw error;
     }
 
     return data;

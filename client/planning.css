@@ -629,3 +629,45 @@
     font-size: 16px;
   }
 }
+
+/* Fenêtre de paiement d'une séance (wallet.html en mode "seance") */
+.seance-payment-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(31, 35, 41, 0.42);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 500;
+}
+
+.seance-payment-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.seance-payment-window {
+  width: min(100%, 900px);
+  height: min(88vh, 760px);
+  border-radius: 28px;
+  overflow: hidden;
+  transform: translateY(16px);
+  transition: transform 0.2s ease;
+}
+
+.seance-payment-overlay.open .seance-payment-window {
+  transform: translateY(0);
+}
+
+.seance-payment-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+}

@@ -58,6 +58,7 @@
                   <th>Formation</th>
                   <th>Heures</th>
                   <th>Inscription</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="students-table-body"></tbody>
@@ -66,6 +67,30 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <div class="modal-overlay" id="student-reclamation-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="student-reclamation-title">Reclamer</h2>
+        <button class="btn btn-ghost btn-icon" type="button" id="close-student-reclamation" aria-label="Fermer">x</button>
+      </div>
+      <form class="reclamation-form" id="student-reclamation-form">
+        <div class="form-group">
+          <label class="form-label" for="student-reclamation-reason">Raison</label>
+          <textarea class="form-textarea" id="student-reclamation-reason" required placeholder="Expliquez votre reclamation."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="student-reclamation-file">Piece jointe</label>
+          <input class="form-input" id="student-reclamation-file" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" />
+          <p class="form-hint">Image ou PDF, 2 Mo maximum.</p>
+        </div>
+        <div class="planning-actions">
+          <button class="btn btn-primary" type="submit" id="send-student-reclamation">Envoyer</button>
+          <button class="btn btn-ghost" type="button" id="cancel-student-reclamation">Annuler</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <script src="shared.js"></script>

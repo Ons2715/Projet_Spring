@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="shared.css" />
     <link rel="stylesheet" href="dashboardClient.css" />
     <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="finance.css" />
   </head>
   <body>
     <div class="client-shell">
@@ -85,7 +86,11 @@
                           <th>Nom</th>
                           <th>Email</th>
                           <th>Telephone</th>
+                          <th>Adresse</th>
+                          <th>Formation</th>
                           <th>Voiture</th>
+                          <th>Seances</th>
+                          <th>Statut</th>
                           <th>Creation</th>
                           <th>Action</th>
                         </tr>
@@ -105,14 +110,14 @@
       <div class="modal admin-user-modal">
         <div class="modal-header">
           <div>
-            <p class="client-kicker">Nouveau profil</p>
-            <h2 class="modal-title">Ajouter un utilisateur</h2>
+            <p class="client-kicker" id="user-modal-kicker">Nouveau profil</p>
+            <h2 class="modal-title" id="user-modal-title">Ajouter un utilisateur</h2>
           </div>
           <button class="btn btn-ghost btn-icon" type="button" id="close-user-modal-btn" aria-label="Fermer">x</button>
         </div>
         <form class="admin-form" id="admin-user-form">
           <input id="admin-role" type="hidden" value="eleve" />
-          <div class="admin-profile-switch" role="group" aria-label="Type de profil">
+          <div class="admin-profile-switch" id="admin-profile-switch" role="group" aria-label="Type de profil">
             <button class="admin-profile-option active" type="button" data-role="eleve">
               <span>Candidat</span>
               
@@ -172,7 +177,7 @@
               <option>Volkswagen Polo</option>
             </select>
           </div>
-          <div class="form-group">
+          <div class="form-group" id="password-group">
             <label class="form-label" for="admin-password">Mot de passe</label>
             <input class="form-input" id="admin-password" type="password" minlength="8" required />
           </div>
@@ -183,6 +188,19 @@
         </form>
       </div>
     </div>
+    <div class="modal-overlay" id="admin-detail-modal">
+      <div class="modal admin-detail-modal">
+        <div class="modal-header">
+          <div>
+            <p class="client-kicker" id="admin-detail-kicker">Details</p>
+            <h2 class="modal-title" id="admin-detail-title">Details</h2>
+          </div>
+          <button class="btn btn-ghost btn-icon" type="button" id="close-admin-detail" aria-label="Fermer">x</button>
+        </div>
+        <div class="admin-detail-body" id="admin-detail-body"></div>
+      </div>
+    </div>
+
     <script src="shared.js"></script>
     <script src="adminUsers.js"></script>
   </body>

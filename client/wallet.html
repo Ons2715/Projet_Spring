@@ -13,7 +13,7 @@
           <div class="rm-header-left">
             <div class="rm-header-icon">CB</div>
             <div>
-              <h2>Paiement de la formation</h2>
+              <h2 id="wallet-title">Paiement de la formation</h2>
               <p id="header-subtitle">Choisissez une methode</p>
             </div>
           </div>
@@ -63,7 +63,7 @@
           <p class="rm-subtitle" id="step2-subtitle">Verifiez votre paiement</p>
           <div class="rm-amount-summary" id="amount-summary">
             <div class="rm-amount-row"><span>Methode</span><strong id="sum-method"></strong></div>
-            <div class="rm-amount-row"><span>Formation</span><strong id="sum-formation"></strong></div>
+            <div class="rm-amount-row"><span id="sum-formation-label">Formation</span><strong id="sum-formation"></strong></div>
             <div class="rm-amount-row rm-amount-total"><span>Total a payer</span><strong id="sum-total"></strong></div>
           </div>
           <div class="rm-actions">
@@ -128,9 +128,9 @@
           <div class="rm-success">
             <div class="rm-success-circle"><div class="rm-success-check">OK</div></div>
             <h3>Paiement termine avec succes</h3>
-            <p>Votre paiement de <strong id="success-amount"></strong> a ete valide. Vous accedez a votre espace eleve.</p>
+            <p id="success-text">Votre paiement de <strong id="success-amount"></strong> a ete valide. Vous accedez a votre espace eleve.</p>
             <div class="rm-success-method" id="success-method"></div>
-            <button class="rm-btn-primary rm-btn-full" onclick="goClientSpace()">Acceder a l'espace eleve</button>
+            <button class="rm-btn-primary rm-btn-full" id="success-btn" onclick="goClientSpace()">Acceder a l'espace eleve</button>
           </div>
         </div>
       </div>

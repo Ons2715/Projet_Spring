@@ -594,3 +594,15 @@ body {
 .exam-grid-body > .monitor-day-column {
   grid-row: 1;
 }
+
+/* Réclamation d'un candidat depuis la liste des candidats */
+.reclamation-form {
+  display: grid;
+  gap: 16px;
+}
+
+.planning-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
