@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.fst.autoecole1.Entity.Enum.Role;
 import tn.fst.autoecole1.Entity.Utilisateur;
+import tn.fst.autoecole1.dto.admin.AdminDtos.CompteDto;
 import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.service.AdminService;
 import tn.fst.autoecole1.service.CurrentUserService;
@@ -30,9 +31,19 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    public List<Map<String, Object>> listUsers() {
+    public List<CompteDto> listUsers() {
         currentUser.requireRole(Role.admin);
         return adminService.listerComptes();
+    }
+
+    // Ex. : GET /api/admin/candidats?page=0&size=5&q=ali
+    @GetMapping("/candidats")
+    public Map<String, Object> listCandidats(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size,
+            @RequestParam(defaultValue = "") String q) {
+        currentUser.requireRole(Role.admin);
+        return adminService.listerCandidatsPagines(page, size, q);
     }
 
     @GetMapping("/users/{id}/historique")
@@ -43,14 +54,14 @@ public class AdminController {
     }
 
     @PostMapping("/users")
-    public ResponseEntity<Map<String, Object>> createUser(
+    public ResponseEntity<CompteDto> createUser(
             @RequestBody AdminService.CompteRequest request) {
         currentUser.requireRole(Role.admin);
         return ResponseEntity.status(HttpStatus.CREATED).body(adminService.creerCompte(request));
     }
 
     @PutMapping("/users/{id}")
-    public Map<String, Object> updateUser(
+    public CompteDto updateUser(
             @PathVariable Integer id,
             @RequestBody AdminService.CompteRequest request) {
         currentUser.requireRole(Role.admin);
@@ -58,7 +69,7 @@ public class AdminController {
     }
 
     @PatchMapping("/users/{id}/statut")
-    public Map<String, Object> setStatus(
+    public CompteDto setStatus(
             @PathVariable Integer id,
             @RequestBody StatutRequest request) {
         Utilisateur admin = currentUser.requireRole(Role.admin);

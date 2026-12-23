@@ -185,6 +185,7 @@
           serverId: raw.id ?? raw.serverId ?? null,
           statut: raw.statut || "",
           prix: raw.prix_seance ?? null,
+          dateAnnulation: raw.date_annulation ?? null,
           date,
           time,
           duration,
@@ -265,9 +266,14 @@
           const badgeClass = dt < now ? "badge-success" : "badge-primary";
           const badgeLabel = dt < now ? "Terminee" : "A venir";
           const isFutureReserved = booking.serverId && booking.statut === "reservee" && dt > now;
-          const statusBadge = booking.statut && booking.statut !== "reservee"
+          let statusBadge = booking.statut && booking.statut !== "reservee"
             ? Finance.bookingBadge(booking.statut)
             : `<span class="badge ${badgeClass}">${badgeLabel}</span>`;
+          // Séance annulée : on précise quand, pour ne pas confondre une ancienne annulation avec une nouvelle.
+          if (booking.dateAnnulation) {
+            const cancelledOn = new Date(booking.dateAnnulation).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+            statusBadge = statusBadge.replace(/<\/span>$/, ` le ${cancelledOn}</span>`);
+          }
           return `
             <article class="history-item">
               <div class="history-date">

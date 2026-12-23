@@ -3,6 +3,7 @@ package tn.fst.autoecole1.controller;
 import jakarta.validation.Valid;
 
 import tn.fst.autoecole1.dto.auth.RegisterRequest;
+import tn.fst.autoecole1.dto.auth.AuthDtos.AuthResponse;
 import tn.fst.autoecole1.dto.auth.LoginRequest;
 import tn.fst.autoecole1.dto.auth.ForgotPasswordRequest;
 import tn.fst.autoecole1.dto.auth.VerifyResetCodeRequest;
@@ -30,7 +31,7 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<Map<String, Object>> register(
+    public ResponseEntity<AuthResponse> register(
             @Valid @RequestBody RegisterRequest request) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -44,7 +45,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Map<String, Object>> login(
+    public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody LoginRequest request) {
 
         return ResponseEntity.ok(authService.login(request));

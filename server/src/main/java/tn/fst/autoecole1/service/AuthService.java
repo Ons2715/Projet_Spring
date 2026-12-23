@@ -11,6 +11,7 @@ import tn.fst.autoecole1.Entity.Formation;
 import tn.fst.autoecole1.Entity.Enum.Role;
 
 import tn.fst.autoecole1.dto.auth.RegisterRequest;
+import tn.fst.autoecole1.dto.auth.AuthDtos.AuthResponse;
 import tn.fst.autoecole1.dto.auth.LoginRequest;
 
 import tn.fst.autoecole1.exception.BusinessException;
@@ -21,7 +22,6 @@ import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.FormationRepository;
 
 import java.time.LocalDate;
-import java.util.Map;
 
 @Service
 public class AuthService {
@@ -50,7 +50,7 @@ public class AuthService {
     }
 
     @Transactional
-    public Map<String, Object> register(RegisterRequest request) {
+    public AuthResponse register(RegisterRequest request) {
 
         if (request.formationId == null || request.photo == null || request.photo.isBlank()) {
             throw new BusinessException(
@@ -101,7 +101,7 @@ public class AuthService {
         return createResponse(utilisateur);
     }
 
-    public Map<String, Object> login(LoginRequest request) {
+    public AuthResponse login(LoginRequest request) {
 
         Utilisateur utilisateur = utilisateurRepository
                 .findByEmail(request.email)
@@ -136,7 +136,7 @@ public class AuthService {
         return email != null && !email.isBlank() && !utilisateurRepository.existsByEmail(email.trim());
     }
 
-    private Map<String, Object> createResponse(Utilisateur utilisateur) {
+    private AuthResponse createResponse(Utilisateur utilisateur) {
         return authMapper.toAuthResponse(utilisateur, jwtService.genererJeton(utilisateur));
     }
 }

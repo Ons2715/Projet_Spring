@@ -217,12 +217,32 @@ function getBookingTime(booking) {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
+function selectedDurationMinutes() {
+  const type = SESSION_TYPES.find((item) => item.id === selectedTypeId);
+  return (parseInt(type?.duration, 10) || 1) * 60;
+}
+
+/**
+ * Créneau pris si, sur la durée choisie, il chevauche une séance du moniteur du candidat
+ * ou une autre séance du candidat lui-même. Les séances des autres moniteurs ne comptent pas.
+ */
 function isSlotBooked(dateKey, slot) {
-  return serverBookings.some((booking) =>
-    !isCancelledBookingStatus(booking.statut) &&
-    getBookingDateKey(booking) === dateKey &&
-    getBookingTime(booking) === slot
-  );
+  const start = new Date(`${dateKey}T${slot}:00`);
+  const end = new Date(start.getTime() + selectedDurationMinutes() * 60000);
+
+  return serverBookings.some((booking) => {
+    if (isCancelledBookingStatus(booking.statut)) return false;
+    const concerned = (assignedMonitorId != null && String(booking.moniteur_id) === String(assignedMonitorId))
+      || (planningUser?.id != null && String(booking.eleve_id) === String(planningUser.id));
+    if (!concerned) return false;
+
+    const bookingDate = getBookingDateKey(booking);
+    const bookingTime = getBookingTime(booking);
+    if (!bookingDate || !bookingTime) return false;
+    const bookingStart = new Date(`${bookingDate}T${bookingTime.slice(0, 5)}:00`);
+    const bookingEnd = new Date(bookingStart.getTime() + Number(booking.duree_minutes || 60) * 60000);
+    return start < bookingEnd && bookingStart < end;
+  });
 }
 //pour les cards de formation dans la page de choix de formation
 function isSlotPastOrCurrent(dateKey, slot) {
@@ -765,11 +785,11 @@ document.getElementById("planning-logout-link").addEventListener("click", functi
 });
 //pour les cards de formation dans la page de choix de formation
 async function initializePlanning() {
-  await loadServerBookings();
+  // Le moniteur doit être connu avant d'afficher les créneaux (disponibilités propres à chaque moniteur).
+  await Promise.all([loadServerBookings(), loadAssignedMonitor()]);
   renderWeekDays();
   renderCalendar();
   renderSessionTypes();
-  loadAssignedMonitor();
   renderPlanningLeçons();
   document.getElementById("meeting-address").value = SESSION_TYPES[0].place;
   renderSelectedDateSummary();

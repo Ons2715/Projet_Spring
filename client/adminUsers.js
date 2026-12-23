@@ -10,14 +10,32 @@ function ensureAdmin() {
 }
 
 function getMonitorForFormation(formationId) {
-  if (String(formationId) === "3" || String(formationId) === "4") {
-    const monitor = adminUsers.find((user) => user.role === "moniteur" && String(user.id_formation) === String(formationId));
-    return monitor ? monitor.nom : "Aucun moniteur affecte";
-  }
+  const monitors = adminUsers.filter((user) => user.role === "moniteur" && String(user.id_formation) === String(formationId));
+  return monitors.length ? monitors.map((monitor) => monitor.nom).join(", ") : "Aucun moniteur affecte";
+}
 
-  const car = String(formationId) === "2" ? "Kia Picanto" : "Renault Clio";
-  const monitor = adminUsers.find((user) => user.role === "moniteur" && user.voiture === car);
-  return monitor ? monitor.nom : `Moniteur ${car} non ajoute`;
+/** Remplit la liste des formations avec les vraies formations de la base. */
+async function loadFormations() {
+  const select = document.getElementById("admin-formation");
+  try {
+    const formations = await Api.get("/formations");
+    if (!Array.isArray(formations) || !formations.length) return;
+    select.innerHTML = formations
+      .map((formation) => `<option value="${formation.id}">${escapeHtml(formation.nom)}</option>`)
+      .join("");
+  } catch (error) {
+    Toast.error(error.message || "Impossible de charger les formations.");
+  }
+}
+
+/** Sélectionne une valeur dans une liste, en l'ajoutant si elle n'y figure pas encore. */
+function selectValue(selectId, value, label = value) {
+  if (value === undefined || value === null || value === "") return;
+  const select = document.getElementById(selectId);
+  if (![...select.options].some((option) => option.value === String(value))) {
+    select.add(new Option(label, String(value)));
+  }
+  select.value = String(value);
 }
 
 function updateFormByRole() {
@@ -28,27 +46,7 @@ function updateFormByRole() {
   document.querySelectorAll(".admin-profile-option").forEach((button) => {
     button.classList.toggle("active", button.dataset.role === document.getElementById("admin-role").value);
   });
-  syncMonitorCarWithFormation();
   updateAssignedMonitorPreview();
-}
-
-function syncMonitorCarWithFormation() {
-  const role = document.getElementById("admin-role").value;
-  const formationId = document.getElementById("admin-formation").value;
-  const carSelect = document.getElementById("admin-car");
-
-  if (!carSelect || role !== "moniteur") {
-    return;
-  }
-
-  if (String(formationId) === "2") {
-    carSelect.value = "Kia Picanto";
-    return;
-  }
-
-  if (String(formationId) === "1") {
-    carSelect.value = "Renault Clio";
-  }
 }
 
 function updateAssignedMonitorPreview() {
@@ -96,16 +94,17 @@ function openEditUser(id) {
   document.getElementById("admin-email").value = user.email || "";
   document.getElementById("admin-phone").value = user.telephone || "";
   document.getElementById("admin-address").value = user.adresse || "";
-  if (user.id_formation) document.getElementById("admin-formation").value = String(user.id_formation);
-  if (user.voiture) document.getElementById("admin-car").value = user.voiture;
+  selectValue("admin-formation", user.id_formation, user.formation_nom);
+  selectValue("admin-car", user.voiture);
 
   document.getElementById("user-modal").classList.add("open");
-  // Après reset() (asynchrone côté navigateur) : rôle, voiture et aperçu restent ceux du compte.
+  // Le gestionnaire "reset" s'exécute après ce code : on remet ensuite les vraies valeurs du compte.
   window.setTimeout(() => {
     document.getElementById("admin-role").value = user.role;
+    selectValue("admin-formation", user.id_formation, user.formation_nom);
+    selectValue("admin-car", user.voiture);
     updateFormByRole();
-    if (user.voiture) document.getElementById("admin-car").value = user.voiture;
-    updatePhotoPreview(user.photo || "");
+    updatePhotoPreview(user.photo || ProfilePhotos.get(user.email) || "");
   }, 0);
 }
 
@@ -120,10 +119,11 @@ function actionsMenu(user) {
   const isStudent = user.role === "eleve";
   return `
     <div class="admin-row-actions">
+      <button class="btn btn-outline btn-sm" type="button" onclick="openEditUser(${user.id})">Modifier</button>
       ${user.actif === false
         ? `<button class="btn btn-sm admin-btn-activate" type="button" onclick="toggleUserStatus(${user.id}, true)">Activer</button>`
         : `<button class="btn btn-sm admin-btn-deactivate" type="button" onclick="toggleUserStatus(${user.id}, false)">Desactiver</button>`}
-      ${isStudent ? `<button class="btn btn-outline btn-sm" type="button" onclick="showRefunds(${user.id})">Remboursements</button>` : ""}
+      ${isStudent || user.role === "moniteur" ? `<button class="btn btn-outline btn-sm" type="button" onclick="showRefunds(${user.id})">Remboursements</button>` : ""}
       <button class="btn btn-outline btn-sm" type="button" onclick="showReclamations(${user.id})">Reclamations</button>
     </div>`;
 }
@@ -188,19 +188,56 @@ function formatDate(value) {
   return value ? new Date(value).toLocaleDateString("fr-FR") : "-";
 }
 
-function renderUsers() {
-  const searchTerm = document.getElementById("user-search").value.trim().toLowerCase();
-  const users = adminUsers.filter((user) => {
-    const matchesSearch = !searchTerm ||
-      String(user.nom || "").toLowerCase().includes(searchTerm) ||
-      String(user.email || "").toLowerCase().includes(searchTerm);
-    return matchesSearch;
-  });
-  const students = users.filter((user) => user.role === "eleve");
-  const monitors = users.filter((user) => user.role === "moniteur");
+// ------------------------------------------------------------------ Pagination des candidats (côté serveur)
 
-  document.getElementById("students-count").textContent = students.length;
-  document.getElementById("monitors-count").textContent = monitors.length;
+const STUDENTS_PAGE_SIZE = 5;
+const studentsPage = { page: 0, totalPages: 1, totalElements: 0, content: [] };
+let studentsSearchTimer = null;
+
+async function loadStudentsPage(page = studentsPage.page) {
+  const q = document.getElementById("user-search").value.trim();
+  const params = new URLSearchParams({ page, size: STUDENTS_PAGE_SIZE, q });
+  let result;
+  try {
+    result = await Api.get(`/admin/candidats?${params}`);
+  } catch (error) {
+    // Serveur pas encore redémarré (route absente) : pagination à partir de la liste complète.
+    result = paginateLocally(page, q);
+  }
+
+  // Page vidée (ex. après une recherche) : on revient à la dernière page existante.
+  if (!result.content.length && result.page > 0 && result.totalPages > 0) {
+    return loadStudentsPage(result.totalPages - 1);
+  }
+
+  Object.assign(studentsPage, result);
+  renderStudents();
+}
+
+function paginateLocally(page, q) {
+  const term = q.toLowerCase();
+  const all = adminUsers.filter((user) => user.role === "eleve" && (!term ||
+    String(user.nom || "").toLowerCase().includes(term) ||
+    String(user.email || "").toLowerCase().includes(term)));
+  const totalPages = Math.ceil(all.length / STUDENTS_PAGE_SIZE);
+  const start = page * STUDENTS_PAGE_SIZE;
+  return {
+    content: all.slice(start, start + STUDENTS_PAGE_SIZE),
+    page,
+    size: STUDENTS_PAGE_SIZE,
+    totalElements: all.length,
+    totalPages
+  };
+}
+
+function renderStudents() {
+  const students = studentsPage.content;
+  document.getElementById("students-count").textContent = studentsPage.totalElements;
+
+  const totalPages = Math.max(studentsPage.totalPages, 1);
+  document.getElementById("students-page-info").textContent = `Page ${studentsPage.page + 1} / ${totalPages}`;
+  document.getElementById("students-prev").disabled = studentsPage.page <= 0;
+  document.getElementById("students-next").disabled = studentsPage.page >= totalPages - 1;
 
   document.getElementById("students-table-body").innerHTML = students.length ? students.map((user) => `
     <tr>
@@ -217,6 +254,15 @@ function renderUsers() {
       </td>
     </tr>
   `).join("") : `<tr><td colspan="9"><div class="admin-empty">Aucun candidat trouve.</div></td></tr>`;
+}
+
+function renderUsers() {
+  const searchTerm = document.getElementById("user-search").value.trim().toLowerCase();
+  const monitors = adminUsers.filter((user) => user.role === "moniteur" && (!searchTerm ||
+    String(user.nom || "").toLowerCase().includes(searchTerm) ||
+    String(user.email || "").toLowerCase().includes(searchTerm)));
+
+  document.getElementById("monitors-count").textContent = monitors.length;
 
   document.getElementById("monitors-table-body").innerHTML = monitors.length ? monitors.map((user) => {
     const seances = user.resume_seances || {};
@@ -243,6 +289,7 @@ async function loadUsers() {
   // Route admin : comptes joints à leur formation, moniteur, voiture et résumé des séances.
   adminUsers = await Api.get("/admin/users");
   renderUsers();
+  await loadStudentsPage();
   updateAssignedMonitorPreview();
 }
 
@@ -331,7 +378,8 @@ async function toggleUserStatus(id, actif) {
 // ------------------------------------------------------------------ Remboursements / réclamations d'un compte
 
 function findUser(id) {
-  return adminUsers.find((user) => user.id === id);
+  return adminUsers.find((user) => user.id === id)
+    || studentsPage.content.find((user) => user.id === id);
 }
 
 function openDetailModal(kicker, title, bodyHtml) {
@@ -345,8 +393,42 @@ function closeDetailModal() {
   document.getElementById("admin-detail-modal").classList.remove("open");
 }
 
+/** Moniteur : indemnités reçues quand un candidat annule une séance (créditées sur son portefeuille). */
+async function showMonitorRefunds(user) {
+  openDetailModal("Remboursements", user.nom || "Moniteur", `<div class="admin-empty">Chargement...</div>`);
+  try {
+    const annulations = await Api.get("/annulations");
+    const items = annulations.filter((a) => a.moniteurId === user.id && Number(a.indemniteMoniteur || 0) > 0);
+    const total = items.filter((a) => a.indemniteValidee).reduce((sum, a) => sum + Number(a.indemniteMoniteur || 0), 0);
+    document.getElementById("admin-detail-body").innerHTML = items.length ? `
+      <p class="admin-detail-summary">${items.length} indemnite${items.length > 1 ? "s" : ""} - total credite : <strong>${Finance.money(total)}</strong></p>
+      <div class="admin-table-wrap">
+        <table class="table finance-table">
+          <thead><tr><th>Seance</th><th>Candidat</th><th>Montant</th><th>Statut</th><th>Annulee le</th></tr></thead>
+          <tbody>
+            ${items.map((a) => `
+              <tr>
+                <td>#${a.reservationId}<small>${Finance.dateTime(a.dateSeance)}</small></td>
+                <td>${escapeHtml(a.candidatNom || "-")}</td>
+                <td class="finance-amount-credit">${Finance.money(a.indemniteMoniteur)}</td>
+                <td>${a.indemniteValidee
+                  ? `<span class="badge badge-success">Creditee</span>`
+                  : `<span class="badge badge-warning">En attente</span>`}</td>
+                <td>${Finance.dateTime(a.dateAnnulation)}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>` : `<div class="admin-empty">Aucun remboursement pour ce moniteur.</div>`;
+  } catch (error) {
+    document.getElementById("admin-detail-body").innerHTML = `<div class="admin-empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
 async function showRefunds(id) {
   const user = findUser(id);
+  if (user?.role === "moniteur") {
+    return showMonitorRefunds(user);
+  }
   openDetailModal("Remboursements", user?.nom || "Candidat", `<div class="admin-empty">Chargement...</div>`);
   try {
     const refunds = await Api.get(`/remboursements/eleve/${id}`);
@@ -414,7 +496,20 @@ document.getElementById("admin-detail-modal").addEventListener("click", function
 
 ensureAdmin();
 document.getElementById("admin-logout-link").addEventListener("click", () => Auth.clear());
-document.getElementById("user-search").addEventListener("input", renderUsers);
+document.getElementById("user-search").addEventListener("input", () => {
+  renderUsers();
+  // Recherche des candidats côté serveur, retour à la première page (anti-rebond 300 ms).
+  clearTimeout(studentsSearchTimer);
+  studentsSearchTimer = setTimeout(() => {
+    loadStudentsPage(0).catch((error) => Toast.error(error.message));
+  }, 300);
+});
+document.getElementById("students-prev").addEventListener("click", () => {
+  loadStudentsPage(studentsPage.page - 1).catch((error) => Toast.error(error.message));
+});
+document.getElementById("students-next").addEventListener("click", () => {
+  loadStudentsPage(studentsPage.page + 1).catch((error) => Toast.error(error.message));
+});
 document.getElementById("open-user-modal-btn").addEventListener("click", openUserModal);
 document.getElementById("close-user-modal-btn").addEventListener("click", closeUserModal);
 document.getElementById("user-modal").addEventListener("click", function (event) {
@@ -428,10 +523,7 @@ document.querySelectorAll(".admin-profile-option").forEach((button) => {
     updateFormByRole();
   });
 });
-document.getElementById("admin-formation").addEventListener("change", function () {
-  syncMonitorCarWithFormation();
-  updateAssignedMonitorPreview();
-});
+document.getElementById("admin-formation").addEventListener("change", updateAssignedMonitorPreview);
 document.getElementById("admin-photo").addEventListener("change", async function () {
   const file = this.files?.[0];
   if (!file) {
@@ -454,5 +546,7 @@ document.getElementById("admin-user-form").addEventListener("reset", function ()
   }, 0);
 });
 document.getElementById("admin-user-form").addEventListener("submit", createUser);
-loadUsers().catch((error) => Toast.error(error.message));
-updateFormByRole();
+loadFormations()
+  .then(loadUsers)
+  .catch((error) => Toast.error(error.message))
+  .finally(updateFormByRole);

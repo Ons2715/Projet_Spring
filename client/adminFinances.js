@@ -1,7 +1,6 @@
-// Administration des annulations, remboursements, portefeuilles et versements.
-// Tous les montants affiches proviennent du serveur ; le seul montant saisi (versement) est controle cote serveur.
-const state = { annulations: [], remboursements: [], portefeuilles: [], versements: [] };
-let payoutMonitorId = null;
+// Administration des annulations, remboursements et indemnites des moniteurs.
+// Tous les montants affiches proviennent du serveur.
+const state = { annulations: [], remboursements: [], portefeuilles: [] };
 let manualRefundId = null;
 
 function ensureAdmin() {
@@ -148,16 +147,13 @@ function renderWallets() {
   if (!state.portefeuilles.length) { el.innerHTML = emptyRow("Aucun moniteur."); return; }
   el.innerHTML = `
     <table class="table finance-table">
-      <thead><tr><th>Moniteur</th><th>Solde du</th><th>Total indemnites</th><th>Total verse</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Moniteur</th><th>Total indemnites</th><th>Actions</th></tr></thead>
       <tbody>${state.portefeuilles.map((p) => `
         <tr>
           <td>${Finance.escape(p.moniteurNom || "-")}<small>${Finance.escape(p.moniteurEmail || "")}</small></td>
-          <td class="finance-amount-credit">${Finance.money(p.soldeDisponible)}</td>
-          <td>${Finance.money(p.montantTotalCredite)}</td>
-          <td>${Finance.money(p.montantTotalVerse)}</td>
+          <td class="finance-amount-credit">${Finance.money(p.montantTotalCredite)}</td>
           <td><div class="finance-actions">
             <button class="btn btn-outline btn-sm" type="button" onclick="showWalletDetail(${p.moniteurId})">Historique</button>
-            <button class="btn btn-primary btn-sm" type="button" ${Number(p.soldeDisponible) > 0 ? "" : "disabled"} onclick="openPayout(${p.moniteurId})">Enregistrer un versement</button>
           </div></td>
         </tr>`).join("")}
       </tbody>
@@ -193,68 +189,11 @@ async function showWalletDetail(moniteurId) {
   }
 }
 
-function openPayout(moniteurId) {
-  const wallet = state.portefeuilles.find((p) => p.moniteurId === moniteurId);
-  if (!wallet) return;
-  payoutMonitorId = moniteurId;
-  document.getElementById("payout-form").reset();
-  document.getElementById("payout-monitor-label").textContent = `Moniteur : ${wallet.moniteurNom}`;
-  document.getElementById("payout-amount").max = wallet.soldeDisponible;
-  document.getElementById("payout-hint").textContent = `Solde du : ${Finance.money(wallet.soldeDisponible)} (maximum).`;
-  document.getElementById("payout-modal").classList.add("open");
-}
-
-function closePayout() {
-  payoutMonitorId = null;
-  document.getElementById("payout-modal").classList.remove("open");
-}
-
-async function submitPayout(event) {
-  event.preventDefault();
-  if (!payoutMonitorId) return;
-  const btn = document.getElementById("payout-submit");
-  btn.disabled = true;
-  try {
-    const v = await Api.post(`/portefeuilles/${payoutMonitorId}/versements`, {
-      montant: document.getElementById("payout-amount").value,
-      reference: document.getElementById("payout-reference").value.trim(),
-      description: document.getElementById("payout-description").value.trim()
-    });
-    Toast.success(`Versement de ${Finance.money(v.montant)} enregistre (ref. ${v.reference}).`);
-    closePayout();
-    await loadAll();
-  } catch (error) {
-    Toast.error(error.message);
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-// ----------------------------------------------------------------- Versements
-function renderPayouts() {
-  const el = document.getElementById("payouts-table");
-  if (!state.versements.length) { el.innerHTML = emptyRow("Aucun versement enregistre."); return; }
-  el.innerHTML = `
-    <table class="table finance-table">
-      <thead><tr><th>Date</th><th>Moniteur</th><th>Montant</th><th>Reference</th><th>Description</th><th>Enregistre par</th></tr></thead>
-      <tbody>${state.versements.map((v) => `
-        <tr>
-          <td>${Finance.dateTime(v.dateVersement)}</td>
-          <td>${Finance.escape(v.moniteurNom || "-")}</td>
-          <td class="finance-amount-debit">${Finance.money(v.montant)}</td>
-          <td>${Finance.escape(v.reference)}</td>
-          <td>${Finance.escape(v.description || "-")}</td>
-          <td>${Finance.escape(v.enregistreParNom || "-")}</td>
-        </tr>`).join("")}
-      </tbody>
-    </table>`;
-}
-
 // ----------------------------------------------------------------- Chargement
 function renderStats() {
   const pending = state.remboursements.filter((r) => r.statut !== "EFFECTUE").length;
   const refunded = state.remboursements.filter((r) => r.statut === "EFFECTUE").reduce((s, r) => s + Number(r.montant), 0);
-  const due = state.portefeuilles.reduce((s, p) => s + Number(p.soldeDisponible), 0);
+  const due = state.portefeuilles.reduce((s, p) => s + Number(p.montantTotalCredite || 0), 0);
   document.getElementById("stat-cancellations").textContent = String(state.annulations.length);
   document.getElementById("stat-refunds-pending").textContent = String(pending);
   document.getElementById("stat-refunded").textContent = Finance.money(refunded);
@@ -263,18 +202,16 @@ function renderStats() {
 
 async function loadAll() {
   try {
-    const [annulations, remboursements, portefeuilles, versements] = await Promise.all([
+    const [annulations, remboursements, portefeuilles] = await Promise.all([
       Api.get("/annulations"),
       Api.get("/remboursements"),
-      Api.get("/portefeuilles"),
-      Api.get("/portefeuilles/versements")
+      Api.get("/portefeuilles")
     ]);
-    Object.assign(state, { annulations, remboursements, portefeuilles, versements });
+    Object.assign(state, { annulations, remboursements, portefeuilles });
     renderStats();
     renderCancellations();
     renderRefunds();
     renderWallets();
-    renderPayouts();
   } catch (error) {
     Toast.error(error.message);
   }
@@ -292,7 +229,7 @@ async function loadGatewayTag() {
 
 function selectTab(name) {
   document.querySelectorAll(".finance-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-  ["annulations", "remboursements", "portefeuilles", "versements"].forEach((t) => {
+  ["annulations", "remboursements", "portefeuilles"].forEach((t) => {
     document.getElementById(`tab-${t}`).hidden = t !== name;
   });
 }
@@ -301,9 +238,6 @@ if (ensureAdmin()) {
   document.querySelectorAll(".finance-tab").forEach((b) => b.addEventListener("click", () => selectTab(b.dataset.tab)));
   document.getElementById("cancel-filter").addEventListener("change", renderCancellations);
   document.getElementById("refund-filter").addEventListener("change", renderRefunds);
-  document.getElementById("payout-form").addEventListener("submit", submitPayout);
-  document.getElementById("close-payout-modal").addEventListener("click", closePayout);
-  document.getElementById("cancel-payout-modal").addEventListener("click", closePayout);
   document.getElementById("manual-refund-form").addEventListener("submit", submitManualRefund);
   document.getElementById("close-manual-refund-modal").addEventListener("click", closeManualRefund);
   document.getElementById("cancel-manual-refund-modal").addEventListener("click", closeManualRefund);

@@ -29,7 +29,7 @@
           <div>
             <p class="client-kicker">Administration</p>
             <h1 class="h2">Annulations, remboursements et portefeuilles</h1>
-            <p class="text-muted">Suivi des annulations, des remboursements candidats, des indemnites et des versements aux moniteurs. <span id="admin-gateway-tag"></span></p>
+            <p class="text-muted">Suivi des annulations, des remboursements candidats, et des indemnites des moniteurs. <span id="admin-gateway-tag"></span></p>
           </div>
         </header>
 
@@ -37,7 +37,7 @@
           <div class="finance-stat"><small>Annulations</small><strong id="stat-cancellations">-</strong></div>
           <div class="finance-stat"><small>Remboursements en attente / echec</small><strong id="stat-refunds-pending">-</strong></div>
           <div class="finance-stat"><small>Total rembourse</small><strong id="stat-refunded">-</strong></div>
-          <div class="finance-stat finance-stat-main"><small>Total du aux moniteurs</small><strong id="stat-due">-</strong></div>
+          <div class="finance-stat finance-stat-main"><small>Indemnites creditees aux moniteurs</small><strong id="stat-due">-</strong></div>
         </section>
 
         <section class="card">
@@ -46,7 +46,6 @@
               <button class="btn btn-outline btn-sm finance-tab active" type="button" data-tab="annulations">Annulations</button>
               <button class="btn btn-outline btn-sm finance-tab" type="button" data-tab="remboursements">Remboursements</button>
               <button class="btn btn-outline btn-sm finance-tab" type="button" data-tab="portefeuilles">Portefeuilles moniteurs</button>
-              <button class="btn btn-outline btn-sm finance-tab" type="button" data-tab="versements">Versements</button>
             </div>
 
             <div class="finance-section" id="tab-annulations">
@@ -80,44 +79,11 @@
               <div class="admin-table-wrap" id="wallets-table"></div>
               <div id="wallet-detail"></div>
             </div>
-
-            <div class="finance-section" id="tab-versements" hidden>
-              <h2 class="h3">Historique des versements</h2>
-              <div class="admin-table-wrap" id="payouts-table"></div>
-            </div>
           </div>
         </section>
       </main>
     </div>
 
-    <div class="modal-overlay" id="payout-modal">
-      <div class="modal admin-user-modal">
-        <div class="modal-header">
-          <h2 class="modal-title">Enregistrer un versement</h2>
-          <button class="btn btn-ghost btn-icon" type="button" id="close-payout-modal" aria-label="Fermer">x</button>
-        </div>
-        <form class="admin-form" id="payout-form">
-          <p class="text-muted" id="payout-monitor-label"></p>
-          <div class="form-group">
-            <label class="form-label" for="payout-amount">Montant verse (DT)</label>
-            <input class="form-input" id="payout-amount" type="number" min="0.01" step="0.01" required />
-            <p class="form-hint" id="payout-hint"></p>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="payout-reference">Reference (virement, cheque...)</label>
-            <input class="form-input" id="payout-reference" type="text" maxlength="100" placeholder="Generee automatiquement si vide" />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="payout-description">Description</label>
-            <textarea class="form-textarea" id="payout-description" placeholder="Ex : versement des indemnites de janvier"></textarea>
-          </div>
-          <div class="admin-form-actions">
-            <button class="btn btn-primary" type="submit" id="payout-submit">Enregistrer le versement</button>
-            <button class="btn btn-ghost" type="button" id="cancel-payout-modal">Annuler</button>
-          </div>
-        </form>
-      </div>
-    </div>
 
     <div class="modal-overlay" id="manual-refund-modal">
       <div class="modal admin-user-modal">

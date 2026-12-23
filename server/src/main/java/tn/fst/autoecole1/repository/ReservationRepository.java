@@ -37,8 +37,12 @@ public interface ReservationRepository
             SELECT r.id AS id,
                    r.dateReservation AS dateReservation,
                    r.dureeMinutes AS dureeMinutes,
-                   r.statut AS statut
+                   r.statut AS statut,
+                   m.id AS moniteurId,
+                   e.id AS eleveId
             FROM Reservation r
+            LEFT JOIN r.moniteur m
+            LEFT JOIN r.eleve e
             """)
     List<BookingSlotView> findAllBookingSlots();
 
@@ -57,6 +61,8 @@ public interface ReservationRepository
         LocalDateTime getDateReservation();
         int getDureeMinutes();
         tn.fst.autoecole1.Entity.Enum.StatutReservation getStatut();
+        Integer getMoniteurId();
+        Integer getEleveId();
     }
 }
 

@@ -1,6 +1,10 @@
 
 package tn.fst.autoecole1.service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +25,19 @@ public class FormationService {
 
     public List<Formation> getAllFormations() {
         return formationRepository.findAll();
+    }
+
+    /**
+     * Exemple de pagination : renvoie une page de formations.
+     *
+     * @param page   numéro de la page (commence à 0)
+     * @param size   nombre d'éléments par page
+     * @param sortBy champ de tri (ex. "id", "nom")
+     */
+    @Transactional(readOnly = true)
+    public Page<Formation> getFormationsPaginees(int page, int size, String sortBy) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy).ascending());
+        return formationRepository.findAll(pageable);
     }
 
     public Formation getFormationById(Integer id) {

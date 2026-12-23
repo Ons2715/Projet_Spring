@@ -1,5 +1,9 @@
 package tn.fst.autoecole1.service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,6 +24,7 @@ import tn.fst.autoecole1.Entity.Moniteur;
 import tn.fst.autoecole1.Entity.Paiement;
 import tn.fst.autoecole1.Entity.Reservation;
 import tn.fst.autoecole1.Entity.Utilisateur;
+import tn.fst.autoecole1.dto.admin.AdminDtos.CompteDto;
 import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.exception.NotFoundException;
 import tn.fst.autoecole1.mapper.AdminMapper;
@@ -108,7 +113,39 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> listerComptes() {
+    public List<CompteDto> listerComptes() {
+        List<Utilisateur> utilisateurs = utilisateurRepository.findAll().stream()
+                .sorted(Comparator.comparing(Utilisateur::getId).reversed())
+                .toList();
+        return enrichirComptes(utilisateurs);
+    }
+
+    /**
+     * Pagination de la liste des candidats (dashboard admin).
+     *
+     * @param page      numéro de la page (commence à 0)
+     * @param size      nombre de candidats par page
+     * @param recherche filtre optionnel sur le nom ou l'email
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> listerCandidatsPagines(int page, int size, String recherche) {
+        int taille = Math.min(Math.max(size, 1), 100);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), taille, Sort.by("id").descending());
+        String filtre = recherche == null ? "" : recherche.trim();
+
+        Page<Utilisateur> resultat = utilisateurRepository.rechercherParRole(Role.eleve, filtre, pageable);
+
+        Map<String, Object> reponse = new LinkedHashMap<>();
+        reponse.put("content", enrichirComptes(resultat.getContent()));
+        reponse.put("page", resultat.getNumber());
+        reponse.put("size", resultat.getSize());
+        reponse.put("totalElements", resultat.getTotalElements());
+        reponse.put("totalPages", resultat.getTotalPages());
+        return reponse;
+    }
+
+    /** Ajoute à chaque compte sa formation, son moniteur et le résumé de ses séances et examens. */
+    private List<CompteDto> enrichirComptes(List<Utilisateur> utilisateurs) {
         Map<Integer, Eleve> eleves = eleveRepository.findAll().stream()
                 .collect(Collectors.toMap(Eleve::getId, Function.identity()));
         Map<Integer, Moniteur> moniteurs = moniteurRepository.findAll().stream()
@@ -127,16 +164,14 @@ public class AdminService {
         }
         List<InscriptionExamen> inscriptions = inscriptionExamenRepository.findAll();
 
-        return utilisateurRepository.findAll().stream()
-                .sorted(Comparator.comparing(Utilisateur::getId).reversed())
+        return utilisateurs.stream()
                 .map(u -> {
                     Eleve eleve = eleves.get(u.getId());
                     Moniteur moniteur = moniteurs.get(u.getId());
-                    Map<String, Object> compte = mapper.toCompte(u, eleve, moniteur, moniteurs.values(),
-                            reservationsParUtilisateur.getOrDefault(u.getId(), 0L));
-                    compte.put("resume_seances", mapper.resumeSeances(seancesParUtilisateur.getOrDefault(u.getId(), List.of())));
-                    compte.put("resume_examens", mapper.resumeExamens(examensConcernes(u, moniteur, inscriptions)));
-                    return compte;
+                    return mapper.toCompte(u, eleve, moniteur, moniteurs.values(),
+                            reservationsParUtilisateur.getOrDefault(u.getId(), 0L),
+                            mapper.resumeSeances(seancesParUtilisateur.getOrDefault(u.getId(), List.of())),
+                            mapper.resumeExamens(examensConcernes(u, moniteur, inscriptions)));
                 })
                 .toList();
     }
@@ -197,7 +232,7 @@ public class AdminService {
     }
 
     @Transactional
-    public Map<String, Object> creerCompte(CompteRequest request) {
+    public CompteDto creerCompte(CompteRequest request) {
         if (request == null) throw invalide("Données manquantes.");
         Role role = parseRole(request.role);
         if (role == Role.admin) throw invalide("Seuls des candidats ou des moniteurs peuvent être créés ici.");
@@ -236,7 +271,7 @@ public class AdminService {
     }
 
     @Transactional
-    public Map<String, Object> modifierCompte(Integer id, CompteRequest request) {
+    public CompteDto modifierCompte(Integer id, CompteRequest request) {
         if (request == null) throw invalide("Données manquantes.");
         Utilisateur u = trouverUtilisateur(id);
         if (request.nom != null) u.setNom(verifierNom(request.nom));
@@ -282,7 +317,7 @@ public class AdminService {
 
     /** Active ou désactive un compte. Un compte désactivé est déconnecté et ne peut plus se connecter. */
     @Transactional
-    public Map<String, Object> changerStatut(Integer id, boolean actif, Utilisateur admin) {
+    public CompteDto changerStatut(Integer id, boolean actif, Utilisateur admin) {
         if (admin.getId().equals(id) && !actif) {
             throw invalide("Vous ne pouvez pas désactiver votre propre compte.");
         }
@@ -326,13 +361,13 @@ public class AdminService {
         utilisateurRepository.flush();
     }
 
-    private Map<String, Object> compte(Integer id) {
+    private CompteDto compte(Integer id) {
         Utilisateur u = trouverUtilisateur(id);
         List<Moniteur> moniteurs = moniteurRepository.findAll();
         long nbReservations = reservationRepository.findByEleveId(id).size()
                 + reservationRepository.findByMoniteurIdOrderByDateReservation(id).size();
         return mapper.toCompte(u, eleveRepository.findById(id).orElse(null),
-                moniteurRepository.findById(id).orElse(null), moniteurs, nbReservations);
+                moniteurRepository.findById(id).orElse(null), moniteurs, nbReservations, null, null);
     }
 
     // ------------------------------------------------------------------ Tableau de bord

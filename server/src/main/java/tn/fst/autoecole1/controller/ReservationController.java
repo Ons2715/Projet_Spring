@@ -6,6 +6,8 @@ import tn.fst.autoecole1.Entity.Moniteur;
 import tn.fst.autoecole1.Entity.Paiement;
 import tn.fst.autoecole1.Entity.Reservation;
 import tn.fst.autoecole1.Entity.Utilisateur;
+import tn.fst.autoecole1.Entity.Annulation;
+import tn.fst.autoecole1.repository.AnnulationRepository;
 import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.MoniteurRepository;
 import tn.fst.autoecole1.repository.ReservationRepository;
@@ -13,6 +15,7 @@ import tn.fst.autoecole1.service.VoucherPdfService;
 import tn.fst.autoecole1.service.CurrentUserService;
 import tn.fst.autoecole1.service.GestionAnnulationService;
 import tn.fst.autoecole1.service.PaiementSeanceService;
+import tn.fst.autoecole1.service.PolitiqueAnnulation;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -21,6 +24,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -28,6 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.security.SecureRandom;
 
 @RestController
@@ -43,6 +49,9 @@ public class ReservationController {
     private final PaiementSeanceService paiementSeanceService;
     private final GestionAnnulationService gestionAnnulationService;
     private final CurrentUserService currentUserService;
+    private final AnnulationRepository annulationRepository;
+    private final PolitiqueAnnulation politiqueAnnulation;
+    private final Clock clock;
 
     public ReservationController(
             ReservationRepository reservationRepository,
@@ -51,7 +60,10 @@ public class ReservationController {
             VoucherPdfService voucherPdfService,
             PaiementSeanceService paiementSeanceService,
             GestionAnnulationService gestionAnnulationService,
-            CurrentUserService currentUserService) {
+            CurrentUserService currentUserService,
+            AnnulationRepository annulationRepository,
+            PolitiqueAnnulation politiqueAnnulation,
+            Clock clock) {
         this.reservationRepository = reservationRepository;
         this.eleveRepository = eleveRepository;
         this.moniteurRepository = moniteurRepository;
@@ -59,6 +71,9 @@ public class ReservationController {
         this.paiementSeanceService = paiementSeanceService;
         this.gestionAnnulationService = gestionAnnulationService;
         this.currentUserService = currentUserService;
+        this.annulationRepository = annulationRepository;
+        this.politiqueAnnulation = politiqueAnnulation;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -84,10 +99,23 @@ public class ReservationController {
             return unauthorized();
         }
 
+        // Date d'annulation de chaque séance annulée, pour l'afficher dans l'historique du candidat.
+        Map<Integer, LocalDateTime> datesAnnulation = annulationRepository.findByEleveId(userId)
+                .stream()
+                .filter(annulation -> annulation.getDateAnnulation() != null)
+                .collect(Collectors.toMap(
+                        annulation -> annulation.getReservation().getId(),
+                        Annulation::getDateAnnulation,
+                        (premiere, seconde) -> premiere));
+
         return ResponseEntity.ok(
                 reservationRepository.findByEleveIdOrderByDateReservation(userId)
                         .stream()
-                        .map(this::toResponse)
+                        .map(reservation -> {
+                            Map<String, Object> response = toResponse(reservation);
+                            response.put("date_annulation", datesAnnulation.get(reservation.getId()));
+                            return response;
+                        })
                         .toList()
         );
     }
@@ -262,6 +290,11 @@ public class ReservationController {
         if (reservation.getStatut() != StatutReservation.reservee) {
             return conflict("Cette réservation est annulée ou clôturée : elle ne peut plus être modifiée.");
         }
+        Duration delai = Duration.between(LocalDateTime.now(clock), reservation.getDateReservation());
+        if (!politiqueAnnulation.modificationAutorisee(delai)) {
+            return conflict("Une séance ne peut être modifiée que plus de "
+                    + politiqueAnnulation.seuilModificationHeures() + " h avant son début.");
+        }
 
         String validationError = validateRequest(request);
         if (validationError != null) {
@@ -408,6 +441,9 @@ public class ReservationController {
         response.put("statut", booking.getStatut() == null
                 ? null
                 : booking.getStatut().name());
+        // Chaque moniteur a ses propres créneaux : le client filtre sur son moniteur.
+        response.put("moniteur_id", booking.getMoniteurId());
+        response.put("eleve_id", booking.getEleveId());
         return response;
     }
 

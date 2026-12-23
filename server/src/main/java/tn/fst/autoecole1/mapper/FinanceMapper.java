@@ -1,109 +1,61 @@
 package tn.fst.autoecole1.mapper;
 
-import org.springframework.stereotype.Component;
-import tn.fst.autoecole1.Entity.*;
-import tn.fst.autoecole1.dto.finance.FinanceDtos.*;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.ReportingPolicy;
+import tn.fst.autoecole1.Entity.Annulation;
+import tn.fst.autoecole1.Entity.Notification;
+import tn.fst.autoecole1.Entity.PortefeuilleMoniteur;
+import tn.fst.autoecole1.Entity.Remboursement;
+import tn.fst.autoecole1.Entity.TransactionPortefeuille;
+import tn.fst.autoecole1.Entity.VersementMoniteur;
+import tn.fst.autoecole1.dto.finance.FinanceDtos.AnnulationDto;
+import tn.fst.autoecole1.dto.finance.FinanceDtos.NotificationDto;
+import tn.fst.autoecole1.dto.finance.FinanceDtos.PortefeuilleDto;
+import tn.fst.autoecole1.dto.finance.FinanceDtos.RemboursementDto;
+import tn.fst.autoecole1.dto.finance.FinanceDtos.TransactionDto;
+import tn.fst.autoecole1.dto.finance.FinanceDtos.VersementDto;
 
 /** Conversion entités -> DTO (à appeler dans une transaction : relations LAZY). */
-@Component
-public class FinanceMapper {
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.ERROR)
+public interface FinanceMapper {
 
-    public RemboursementDto toDto(Remboursement r) {
-        if (r == null) {
-            return null;
-        }
-        Annulation a = r.getAnnulation();
-        Reservation res = a.getReservation();
-        return new RemboursementDto(
-                r.getId(),
-                a.getId(),
-                res.getId(),
-                r.getPaiement().getId(),
-                res.getDateReservation(),
-                nom(res.getEleve() == null ? null : res.getEleve().getUtilisateur()),
-                r.getMontant(),
-                r.getStatut().name(),
-                r.getDateDemande(),
-                r.getDateRemboursement(),
-                r.getReferenceTransaction(),
-                r.getPasserelle(),
-                r.isSimule(),
-                r.getMessagePasserelle(),
-                r.getTentatives());
-    }
+    @Mapping(target = "annulationId", source = "annulation.id")
+    @Mapping(target = "reservationId", source = "annulation.reservation.id")
+    @Mapping(target = "paiementId", source = "paiement.id")
+    @Mapping(target = "dateSeance", source = "annulation.reservation.dateReservation")
+    @Mapping(target = "candidatNom", source = "annulation.reservation.eleve.utilisateur.nom")
+    RemboursementDto toDto(Remboursement r);
 
-    public AnnulationDto toDto(Annulation a, Remboursement remboursement) {
-        Reservation res = a.getReservation();
-        Eleve eleve = res.getEleve();
-        Moniteur moniteur = res.getMoniteur();
-        return new AnnulationDto(
-                a.getId(),
-                res.getId(),
-                res.getDateReservation(),
-                res.getDureeMinutes(),
-                res.getStatut() == null ? null : res.getStatut().name(),
-                a.getType().name(),
-                a.getAnnulePar().name(),
-                nom(a.getAuteur()),
-                a.getMotif(),
-                a.getDateAnnulation(),
-                a.getDelaiMinutes(),
-                a.getMontantSeance(),
-                a.getPourcentageRemboursement(),
-                a.getFraisAnnulation(),
-                a.getMontantRemboursement(),
-                a.getIndemniteMoniteur(),
-                eleve == null ? null : eleve.getId(),
-                nom(eleve == null ? null : eleve.getUtilisateur()),
-                moniteur == null ? null : moniteur.getId(),
-                nom(moniteur == null ? null : moniteur.getUtilisateur()),
-                toDto(remboursement),
-                a.isIndemniteValidee());
-    }
+    /** {@code remboursement} peut être null (annulation sans remboursement). */
+    @Mapping(target = "id", source = "a.id")
+    @Mapping(target = "reservationId", source = "a.reservation.id")
+    @Mapping(target = "dateSeance", source = "a.reservation.dateReservation")
+    @Mapping(target = "dureeMinutes", source = "a.reservation.dureeMinutes")
+    @Mapping(target = "statutReservation", source = "a.reservation.statut")
+    @Mapping(target = "auteurNom", source = "a.auteur.nom")
+    @Mapping(target = "candidatId", source = "a.reservation.eleve.id")
+    @Mapping(target = "candidatNom", source = "a.reservation.eleve.utilisateur.nom")
+    @Mapping(target = "moniteurId", source = "a.reservation.moniteur.id")
+    @Mapping(target = "moniteurNom", source = "a.reservation.moniteur.utilisateur.nom")
+    @Mapping(target = "remboursement", source = "remboursement")
+    AnnulationDto toDto(Annulation a, Remboursement remboursement);
 
-    public PortefeuilleDto toDto(PortefeuilleMoniteur p) {
-        Utilisateur u = p.getMoniteur().getUtilisateur();
-        return new PortefeuilleDto(
-                p.getMoniteur().getId(),
-                nom(u),
-                u == null ? null : u.getEmail(),
-                p.getSoldeDisponible(),
-                p.getMontantTotalCredite(),
-                p.getMontantTotalVerse());
-    }
+    @Mapping(target = "moniteurId", source = "moniteur.id")
+    @Mapping(target = "moniteurNom", source = "moniteur.utilisateur.nom")
+    @Mapping(target = "moniteurEmail", source = "moniteur.utilisateur.email")
+    PortefeuilleDto toDto(PortefeuilleMoniteur p);
 
-    public TransactionDto toDto(TransactionPortefeuille t) {
-        Annulation a = t.getAnnulation();
-        return new TransactionDto(
-                t.getId(),
-                t.getType().name(),
-                t.getMontant(),
-                t.getDescription(),
-                t.getDateTransaction(),
-                t.getSoldeApres(),
-                a == null ? null : a.getId(),
-                a == null ? null : a.getReservation().getId(),
-                t.getVersement() == null ? null : t.getVersement().getId());
-    }
+    @Mapping(target = "annulationId", source = "annulation.id")
+    @Mapping(target = "reservationId", source = "annulation.reservation.id")
+    @Mapping(target = "versementId", source = "versement.id")
+    TransactionDto toDto(TransactionPortefeuille t);
 
-    public VersementDto toDto(VersementMoniteur v) {
-        return new VersementDto(
-                v.getId(),
-                v.getMoniteur().getId(),
-                nom(v.getMoniteur().getUtilisateur()),
-                v.getMontant(),
-                v.getDateVersement(),
-                v.getReference(),
-                v.getDescription(),
-                nom(v.getEnregistrePar()));
-    }
+    @Mapping(target = "moniteurId", source = "moniteur.id")
+    @Mapping(target = "moniteurNom", source = "moniteur.utilisateur.nom")
+    @Mapping(target = "enregistreParNom", source = "enregistrePar.nom")
+    VersementDto toDto(VersementMoniteur v);
 
-    public NotificationDto toDto(Notification n) {
-        return new NotificationDto(n.getId(), n.getTitre(), n.getMessage(), n.getReservationId(),
-                n.isLue(), n.getDateCreation());
-    }
-
-    private static String nom(Utilisateur u) {
-        return u == null ? null : u.getNom();
-    }
+    NotificationDto toDto(Notification n);
 }

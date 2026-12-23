@@ -60,6 +60,18 @@ public class PolitiqueAnnulation {
         return properties.getPourcentageRemboursementTardif();
     }
 
+    /**
+     * Le candidat ne peut déplacer sa séance que tant qu'il serait remboursé en totalité : sinon il
+     * suffirait de la reporter puis de l'annuler pour échapper aux frais d'annulation tardive.
+     */
+    public boolean modificationAutorisee(Duration delai) {
+        return delai.toMinutes() > properties.getSeuilRemboursementTotalHeures() * 60L;
+    }
+
+    public int seuilModificationHeures() {
+        return properties.getSeuilRemboursementTotalHeures();
+    }
+
     private static BigDecimal normaliser(BigDecimal montant) {
         return (montant == null ? BigDecimal.ZERO : montant).setScale(2, RoundingMode.HALF_UP);
     }

@@ -402,6 +402,42 @@ class AnnulationIntegrationTest {
                 .extracting(Reservation::getStatut).isEqualTo(StatutReservation.ANNULEE_PAR_CANDIDAT);
     }
 
+    // ------------------------------------------------------------------ Modification par le candidat
+
+    @Test
+    void modificationA24hOuMoins_refusee_etLeRemboursementResteReduit() throws Exception {
+        LocalDateTime dansDeuxHeures = MAINTENANT.plusHours(2);
+        Integer id = reserverEtPayer(candidat, moniteurA, dansDeuxHeures);
+        Integer limite = reserverEtPayer(autreCandidat, moniteurB, MAINTENANT.plusHours(24));
+
+        modifier(candidat, id, MAINTENANT.plusDays(7))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("24 h")));
+        modifier(autreCandidat, limite, MAINTENANT.plusDays(8)).andExpect(status().isConflict());
+
+        assertThat(reservations.findById(id).orElseThrow().getDateReservation()).isEqualTo(dansDeuxHeures);
+        assertThat(gestion.annulerParCandidat(candidat, id).montantRemboursement()).isEqualByComparingTo("15.00");
+    }
+
+    @Test
+    void modificationPlusDe24hAvant_autorisee() throws Exception {
+        Integer id = reserverEtPayer(candidat, moniteurA, MAINTENANT.plusHours(24).plusMinutes(1));
+        LocalDateTime nouvelleDate = MAINTENANT.plusDays(7);
+
+        modifier(candidat, id, nouvelleDate).andExpect(status().isOk());
+
+        assertThat(reservations.findById(id).orElseThrow().getDateReservation()).isEqualTo(nouvelleDate);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions modifier(
+            Utilisateur eleve, Integer id, LocalDateTime date) throws Exception {
+        return mvc.perform(put("/api/bookings/" + id)
+                .header("Authorization", "Bearer " + jwt.genererJeton(eleve))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"date\":\"" + date.toLocalDate() + "\",\"time\":\"" + date.toLocalTime()
+                        + "\",\"duration\":\"1h\"}"));
+    }
+
     // ------------------------------------------------------------------ Validation QR / code
 
     @Autowired SeanceValidationService validationService;

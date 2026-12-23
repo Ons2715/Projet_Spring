@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="shared.css" />
   <link rel="stylesheet" href="dashboardClient.css" />
   <link rel="stylesheet" href="dashboradMoniteur.css" />
+  <link rel="stylesheet" href="finance.css" />
 </head>
 <body>
   <div class="client-shell monitor-shell">
@@ -20,7 +21,6 @@
         <a class="client-nav-link" href="./eleves.html">Liste des candidats</a>
         <a class="client-nav-link" href="./validationSeance.html">Valider une seance</a>
         <a class="client-nav-link" href="./demandesExamen.html">Demandes d'examen</a>
-        <a class="client-nav-link" href="./portefeuilleMoniteur.html">Mon portefeuille</a>
       </nav>
 
       <div class="client-sidebar-footer">
@@ -36,9 +36,10 @@
           <h1 class="h2">Mes coordonnées</h1>
           <p class="text-muted">Mettez à jour votre identité, votre téléphone et votre adresse depuis votre espace moniteur.</p>
         </div>
+        <a class="btn btn-outline" href="./dashboradMoniteur.html">Retour planning</a>
       </header>
 
-      
+      <div class="profile-layout">
       <section class="card monitor-profile-card">
         <div class="card-body">
           <div class="section-header">
@@ -101,6 +102,25 @@
           </form>
         </div>
       </section>
+
+      <!-- Colonne droite : indemnités reçues quand un candidat annule tard ou est absent -->
+      <section class="card profile-refunds-card">
+        <div class="card-body">
+          <div class="section-header">
+            <div>
+              <p class="client-kicker">Remboursements</p>
+              <h2 class="h3">Mes remboursements</h2>
+            </div>
+            <span class="badge badge-primary" id="monitor-refund-count">0</span>
+          </div>
+          <div class="profile-refund-total" id="monitor-refund-total"></div>
+          <div class="profile-refund-list" id="monitor-refund-list">
+            <div class="finance-empty">Chargement...</div>
+          </div>
+          <p class="finance-note">Une indemnite vous est creditee lorsqu'un candidat annule tardivement une seance ou ne se presente pas.</p>
+        </div>
+      </section>
+      </div>
     </main>
   </div>
 
@@ -256,6 +276,57 @@
     });
 
     loadMonitorProfile();
+
+    // ---------------------------------------------------------------- Remboursements (colonne droite)
+
+    function renderMonitorRefunds(detail) {
+      const items = detail.indemnites || [];
+      const list = document.getElementById("monitor-refund-list");
+      document.getElementById("monitor-refund-count").textContent = String(items.length);
+      document.getElementById("monitor-refund-total").innerHTML = items.length
+        ? `<span>Total credite</span><strong>${Finance.money(detail.portefeuille?.montantTotalCredite)}</strong>`
+        : "";
+
+      if (!items.length) {
+        list.innerHTML = `<div class="finance-empty">Aucun remboursement pour le moment.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map((a) => `
+        <article class="profile-refund-item">
+          <div class="profile-refund-head">
+            <strong>Seance #${Finance.escape(a.reservationId)}</strong>
+            <span class="profile-refund-amount">+ ${Finance.money(a.indemniteMoniteur)}</span>
+          </div>
+          <div class="profile-refund-meta">
+            ${a.indemniteValidee
+              ? `<span class="badge badge-success">Creditee</span>`
+              : `<span class="badge badge-warning">En attente</span>`}
+            <span>Seance du ${Finance.dateTime(a.dateSeance)}</span>
+          </div>
+          <div class="profile-refund-meta">
+            <span>Candidat : ${Finance.escape(a.candidatNom || "-")}</span>
+            <span>${a.type === "ABSENCE" ? "Absence du candidat" : "Annulation tardive"}</span>
+          </div>
+          <small class="profile-refund-ref">Annulee le ${Finance.dateTime(a.dateAnnulation)}</small>
+        </article>`).join("");
+    }
+
+    async function loadMonitorRefunds() {
+      if (!Auth.getToken()) {
+        document.getElementById("monitor-refund-list").innerHTML =
+          `<div class="finance-empty">Connectez-vous pour voir vos remboursements.</div>`;
+        return;
+      }
+      try {
+        renderMonitorRefunds(await Api.get("/portefeuilles/me"));
+      } catch (error) {
+        document.getElementById("monitor-refund-list").innerHTML =
+          `<div class="finance-empty">${Finance.escape(error.message || "Impossible de charger les remboursements.")}</div>`;
+      }
+    }
+
+    loadMonitorRefunds();
   </script>
 </body>
 </html>
