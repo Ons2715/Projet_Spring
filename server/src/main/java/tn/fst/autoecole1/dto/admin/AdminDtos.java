@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
 /** Objets de réponse de l'espace administrateur (JSON en snake_case, attendu par le frontend). */
 public final class AdminDtos {
@@ -108,4 +110,65 @@ public final class AdminDtos {
             BigDecimal indemniteMoniteur,
             String eleve,
             String moniteur) { }
+
+    /** Historique complet des séances et des examens d'un compte. */
+    @JsonNaming(SnakeCaseStrategy.class)
+    public record HistoriqueDto(
+            Integer id,
+            String nom,
+            String role,
+            String formationNom,
+            ResumeSeancesDto resumeSeances,
+            ResumeExamensDto resumeExamens,
+            List<SeanceHistoriqueDto> seances,
+            List<ExamenHistoriqueDto> examens) { }
+
+    // ------------------------------------------------------------------ Tableau de bord
+
+    @JsonNaming(SnakeCaseStrategy.class)
+    public record TableauDeBordDto(
+            String du,
+            String au,
+            IndicateursDto kpis,
+            ComptesDto comptes,
+            Map<String, Long> parStatut,
+            List<JourDto> serie,
+            List<ReservationLigneDto> reservations,
+            List<AnnulationLigneDto> annulations) { }
+
+    @JsonNaming(SnakeCaseStrategy.class)
+    public record IndicateursDto(
+            int reservations,
+            long aVenir,
+            long terminees,
+            long annulations,
+            long absences,
+            long annulationsCandidat,
+            long annulationsMoniteur,
+            BigDecimal tauxAnnulation,
+            BigDecimal montantEncaisse,
+            BigDecimal montantRembourse,
+            BigDecimal indemnitesMoniteurs,
+            BigDecimal revenuNet) { }
+
+    public record ComptesDto(long candidats, long moniteurs, long inactifs) { }
+
+    public record JourDto(String date, long reservations, long annulations) { }
+
+    // ------------------------------------------------------------------ Requêtes
+
+    public record CompteRequest(
+            String role,
+            String nom,
+            String email,
+            String telephone,
+            String adresse,
+            String password,
+            Integer formationId,
+            String voiture,
+            String photo) { }
+
+    public record StatutRequest(boolean actif) { }
+
+    public record MotDePasseRequest(String password) { }
 }

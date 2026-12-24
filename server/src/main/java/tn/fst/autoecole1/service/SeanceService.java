@@ -1,45 +1,38 @@
-
 package tn.fst.autoecole1.service;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import tn.fst.autoecole1.Entity.Seance;
+import tn.fst.autoecole1.dto.seance.SeanceDtos.SeanceDto;
+import tn.fst.autoecole1.dto.seance.SeanceDtos.SeanceRequest;
+import tn.fst.autoecole1.mapper.SeanceMapper;
 import tn.fst.autoecole1.repository.SeanceRepository;
-
-import java.util.List;
+import tn.fst.autoecole1.service.crud.CrudService;
 
 @Service
-@Transactional
-public class SeanceService {
+public class SeanceService extends CrudService<Seance, SeanceRequest, SeanceDto> {
 
-    private final SeanceRepository seanceRepository;
+    private final LiensEntites liens;
+    private final SeanceMapper mapper;
 
-    public SeanceService(SeanceRepository seanceRepository) {
-        this.seanceRepository = seanceRepository;
+    public SeanceService(SeanceRepository repository, CurrentUserService currentUser,
+            LiensEntites liens, SeanceMapper mapper) {
+        super(repository, currentUser);
+        this.liens = liens;
+        this.mapper = mapper;
     }
 
-    public List<Seance> getAllSeances() {
-        return seanceRepository.findAll();
+    @Override
+    protected Seance nouvelleEntite() {
+        return new Seance();
     }
 
-    public Seance getSeanceById(Integer id) {
-        return seanceRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Séance introuvable"));
+    @Override
+    protected void appliquer(Seance e, SeanceRequest r) {
+        mapper.appliquer(r, liens.eleve(r.eleveId()), liens.moniteur(r.moniteurId()), e);
     }
 
-    public Seance saveSeance(Seance seance) {
-        return seanceRepository.save(seance);
-    }
-
-    public Seance updateSeance(Integer id, Seance seance) {
-        getSeanceById(id);
-        return seanceRepository.save(seance);
-    }
-
-    public void deleteSeance(Integer id) {
-        seanceRepository.delete(getSeanceById(id));
+    @Override
+    protected SeanceDto versDto(Seance e) {
+        return mapper.toDto(e);
     }
 }
-

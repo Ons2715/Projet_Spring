@@ -20,10 +20,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import java.io.IOException;
 import java.util.Map;
 
-/**
- * Sécurité de l'API : sans session côté serveur, chaque requête est authentifiée par son jeton JWT.
- * Les contrôles fins (propriétaire d'une réservation, etc.) restent dans les services via CurrentUserService.
- */
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -76,7 +73,7 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    /** Même format que GlobalExceptionHandler : {"error": "..."}, lu par le frontend. */
+    /** Gère les erreurs d'authentification et de accès : {"error": "..."}, lu par le frontend. */
     private void erreur(HttpServletResponse response, int status, String message) throws IOException {
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);

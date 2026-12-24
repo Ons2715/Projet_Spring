@@ -1,11 +1,22 @@
-
 package tn.fst.autoecole1.service;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import tn.fst.autoecole1.Entity.Eleve;
+import tn.fst.autoecole1.Entity.Enum.Role;
+import tn.fst.autoecole1.Entity.Enum.StatutReservation;
+import tn.fst.autoecole1.Entity.Formation;
+import tn.fst.autoecole1.Entity.Utilisateur;
+import tn.fst.autoecole1.dto.formation.FormationDtos.ChoixFormationDto;
+import tn.fst.autoecole1.dto.formation.FormationDtos.ChoixFormationRequest;
+import tn.fst.autoecole1.dto.moniteur.CandidatDto;
+import tn.fst.autoecole1.exception.BusinessException;
+import tn.fst.autoecole1.exception.NotFoundException;
+import tn.fst.autoecole1.mapper.MoniteurMapper;
 import tn.fst.autoecole1.repository.EleveRepository;
+import tn.fst.autoecole1.repository.FormationRepository;
+import tn.fst.autoecole1.repository.ReservationRepository;
 
 import java.util.List;
 
@@ -14,32 +25,51 @@ import java.util.List;
 public class EleveService {
 
     private final EleveRepository eleveRepository;
+    private final FormationRepository formationRepository;
+    private final ReservationRepository reservationRepository;
+    private final CurrentUserService currentUser;
+    private final MoniteurMapper mapper;
 
-    public EleveService(EleveRepository eleveRepository) {
+    public EleveService(EleveRepository eleveRepository, FormationRepository formationRepository,
+                        ReservationRepository reservationRepository, CurrentUserService currentUser,
+                        MoniteurMapper mapper) {
         this.eleveRepository = eleveRepository;
+        this.formationRepository = formationRepository;
+        this.reservationRepository = reservationRepository;
+        this.currentUser = currentUser;
+        this.mapper = mapper;
     }
 
-    public List<Eleve> getAllEleves() {
-        return eleveRepository.findAll();
+    /** Candidats de la formation du moniteur connecté. */
+    @Transactional(readOnly = true)
+    public List<CandidatDto> mesCandidats() {
+        Integer moniteurId = currentUser.requireRole(Role.moniteur).getId();
+        return eleveRepository.findStudentsByMonitorId(moniteurId).stream()
+                .map(eleve -> mapper.toCandidat(eleve, heuresConduiteEffectuees(eleve.getId())))
+                .toList();
     }
 
-    public Eleve getEleveById(Integer id) {
-        return eleveRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Élève introuvable"));
+    /** Un élève choisit sa propre formation ; l'administrateur peut choisir celle de n'importe quel élève. */
+    public ChoixFormationDto choisirFormation(Integer eleveId, ChoixFormationRequest request) {
+        Utilisateur utilisateur = currentUser.requireUser();
+        if (utilisateur.getRole() != Role.admin && !utilisateur.getId().equals(eleveId)) {
+            throw new BusinessException("Vous ne pouvez modifier que votre propre formation.", HttpStatus.FORBIDDEN);
+        }
+        if (request == null || request.formationId() == null) {
+            throw new BusinessException("Veuillez choisir une formation.", HttpStatus.BAD_REQUEST);
+        }
+        Eleve eleve = eleveRepository.findById(eleveId)
+                .orElseThrow(() -> new NotFoundException("Élève introuvable."));
+        Formation formation = formationRepository.findById(request.formationId())
+                .orElseThrow(() -> new BusinessException("Formation introuvable.", HttpStatus.BAD_REQUEST));
+        eleve.setFormation(formation);
+        return new ChoixFormationDto("Formation affectée avec succès.", eleve.getId(), formation.getId());
     }
 
-    public Eleve saveEleve(Eleve eleve) {
-        return eleveRepository.save(eleve);
-    }
-
-    public Eleve updateEleve(Integer id, Eleve eleve) {
-        getEleveById(id);
-        return eleveRepository.save(eleve);
-    }
-
-    public void deleteEleve(Integer id) {
-        eleveRepository.delete(getEleveById(id));
+    /** Heures de conduite : 0 au départ, +1 par séance effectuée (terminée, validée par le moniteur). */
+    private long heuresConduiteEffectuees(Integer eleveId) {
+        return reservationRepository.findByEleveId(eleveId).stream()
+                .filter(r -> r.getStatut() == StatutReservation.terminee)
+                .count();
     }
 }
-

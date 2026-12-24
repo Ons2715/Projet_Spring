@@ -7,7 +7,6 @@ import tn.fst.autoecole1.Entity.Enum.TypeExamen;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Objets de requête/réponse des sessions d'examen et des demandes des candidats. */
 public final class ExamenDtos {
 
     private ExamenDtos() { }
@@ -22,7 +21,6 @@ public final class ExamenDtos {
             StatutExamen statut,
             LocalDateTime dateCreation) { }
 
-    /** Session de code proposée au candidat ; monStatut = statut de sa propre inscription, sinon null. */
     public record SessionCodeDto(
             Integer id,
             LocalDateTime dateExamen,
@@ -48,7 +46,6 @@ public final class ExamenDtos {
             BigDecimal note,
             String remarque) { }
 
-    /** Requêtes */
     public record ExamenRequest(
             TypeExamen typeExamen,
             LocalDateTime dateExamen,

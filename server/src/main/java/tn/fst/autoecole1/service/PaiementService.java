@@ -1,44 +1,39 @@
-
 package tn.fst.autoecole1.service;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import tn.fst.autoecole1.Entity.Paiement;
+import tn.fst.autoecole1.dto.finance.PaiementDtos.PaiementDto;
+import tn.fst.autoecole1.dto.finance.PaiementDtos.PaiementRequest;
+import tn.fst.autoecole1.mapper.PaiementMapper;
 import tn.fst.autoecole1.repository.PaiementRepository;
-
-import java.util.List;
+import tn.fst.autoecole1.service.crud.CrudService;
 
 @Service
-@Transactional
-public class PaiementService {
+public class PaiementService extends CrudService<Paiement, PaiementRequest, PaiementDto> {
 
-    private final PaiementRepository paiementRepository;
+    private final LiensEntites liens;
+    private final PaiementMapper mapper;
 
-    public PaiementService(PaiementRepository paiementRepository) {
-        this.paiementRepository = paiementRepository;
+    public PaiementService(PaiementRepository repository, CurrentUserService currentUser,
+            LiensEntites liens, PaiementMapper mapper) {
+        super(repository, currentUser);
+        this.liens = liens;
+        this.mapper = mapper;
     }
 
-    public List<Paiement> getAllPaiements() {
-        return paiementRepository.findAll();
+    @Override
+    protected Paiement nouvelleEntite() {
+        return new Paiement();
     }
 
-    public Paiement getPaiementById(Integer id) {
-        return paiementRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Paiement introuvable"));
+    @Override
+    protected void appliquer(Paiement e, PaiementRequest r) {
+        mapper.appliquer(r, liens.tranche(r.trancheId()), liens.eleve(r.eleveId()),
+                liens.reservation(r.reservationId()), e);
     }
 
-    public Paiement savePaiement(Paiement paiement) {
-        return paiementRepository.save(paiement);
-    }
-
-    public Paiement updatePaiement(Integer id, Paiement paiement) {
-        getPaiementById(id);
-        return paiementRepository.save(paiement);
-    }
-
-    public void deletePaiement(Integer id) {
-        paiementRepository.delete(getPaiementById(id));
+    @Override
+    protected PaiementDto versDto(Paiement e) {
+        return mapper.toDto(e);
     }
 }

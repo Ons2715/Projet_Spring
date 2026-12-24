@@ -3,11 +3,9 @@ package tn.fst.autoecole1.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import tn.fst.autoecole1.Entity.Enum.Role;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.ExamenDto;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.ExamenRequest;
-import tn.fst.autoecole1.service.CurrentUserService;
-import tn.fst.autoecole1.service.ExamenService;
+import tn.fst.autoecole1.service.GestionExamenService;
 
 import java.util.List;
 
@@ -17,43 +15,35 @@ import java.util.List;
 @CrossOrigin(origins = "*")
 public class ExamenController {
 
-    private final CurrentUserService currentUser;
-    private final ExamenService examenService;
+    private final GestionExamenService gestionExamen;
 
-    public ExamenController(CurrentUserService currentUser, ExamenService examenService) {
-        this.currentUser = currentUser;
-        this.examenService = examenService;
+    public ExamenController(GestionExamenService gestionExamen) {
+        this.gestionExamen = gestionExamen;
     }
 
     @GetMapping
     public List<ExamenDto> lister() {
-        return examenService.lister();
+        return gestionExamen.lister();
     }
 
     @GetMapping("/{id}")
     public ExamenDto detail(@PathVariable Integer id) {
-        return examenService.detail(id);
+        return gestionExamen.detail(id);
     }
 
     @PostMapping
-    public ResponseEntity<ExamenDto> creer(
-            @RequestBody ExamenRequest request) {
-        currentUser.requireRole(Role.admin);
-        return ResponseEntity.status(HttpStatus.CREATED).body(examenService.creer(request));
+    public ResponseEntity<ExamenDto> creer(@RequestBody ExamenRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(gestionExamen.creer(request));
     }
 
     @PutMapping("/{id}")
-    public ExamenDto modifier(@PathVariable Integer id,
-                              @RequestBody ExamenRequest request) {
-        currentUser.requireRole(Role.admin);
-        return examenService.modifier(id, request);
+    public ExamenDto modifier(@PathVariable Integer id, @RequestBody ExamenRequest request) {
+        return gestionExamen.modifier(id, request);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> supprimer(
-            @PathVariable Integer id) {
-        currentUser.requireRole(Role.admin);
-        examenService.supprimer(id);
+    public ResponseEntity<Void> supprimer(@PathVariable Integer id) {
+        gestionExamen.supprimer(id);
         return ResponseEntity.noContent().build();
     }
 }

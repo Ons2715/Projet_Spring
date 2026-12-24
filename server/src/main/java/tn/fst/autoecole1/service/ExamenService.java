@@ -4,7 +4,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tn.fst.autoecole1.Entity.Enum.StatutExamen;
 import tn.fst.autoecole1.Entity.Examen;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.ExamenDto;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.ExamenRequest;
@@ -28,19 +27,19 @@ public class ExamenService {
     private final ExamenRepository examenRepository;
     private final InscriptionExamenRepository inscriptionRepository;
     private final InscriptionExamenService inscriptionService;
-    private final ExamenMapper mapper;
     private final Clock clock;
+    private final ExamenMapper mapper;
 
     public ExamenService(ExamenRepository examenRepository,
                          InscriptionExamenRepository inscriptionRepository,
                          InscriptionExamenService inscriptionService,
-                         ExamenMapper mapper,
-                         Clock clock) {
+                         Clock clock,
+                         ExamenMapper mapper) {
         this.examenRepository = examenRepository;
         this.inscriptionRepository = inscriptionRepository;
         this.inscriptionService = inscriptionService;
-        this.mapper = mapper;
         this.clock = clock;
+        this.mapper = mapper;
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +59,7 @@ public class ExamenService {
         valider(request);
         exigerDateFuture(request.dateExamen());
         Examen examen = new Examen();
-        appliquer(examen, request);
+        mapper.appliquer(request, examen);
         return toDto(examenRepository.save(examen));
     }
 
@@ -84,7 +83,7 @@ public class ExamenService {
                     + " place(s) déjà occupée(s).", HttpStatus.CONFLICT);
         }
 
-        appliquer(examen, request);
+        mapper.appliquer(request, examen);
         if (dateModifiee) {
             inscriptionService.recalculerDatesLimites(examen);
         }
@@ -124,18 +123,6 @@ public class ExamenService {
     private void exigerDateFuture(LocalDateTime date) {
         if (!date.isAfter(LocalDateTime.now(clock))) {
             throw invalide("La date de l'examen doit être dans le futur.");
-        }
-    }
-
-    /** Sans statut dans la requête, le statut actuel est conservé ("programme" pour une nouvelle session). */
-    private static void appliquer(Examen examen, ExamenRequest request) {
-        examen.setTypeExamen(request.typeExamen());
-        examen.setDateExamen(request.dateExamen());
-        examen.setLieu(request.lieu().trim());
-        examen.setCapacite(request.capacite());
-        StatutExamen statut = request.statut();
-        if (statut != null) {
-            examen.setStatut(statut);
         }
     }
 

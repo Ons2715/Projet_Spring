@@ -1,6 +1,5 @@
 package tn.fst.autoecole1.service;
 
-import tn.fst.autoecole1.mapper.FinanceMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -13,6 +12,7 @@ import tn.fst.autoecole1.Entity.Remboursement;
 import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.RemboursementDto;
 import tn.fst.autoecole1.exception.BusinessException;
+import tn.fst.autoecole1.mapper.FinanceMapper;
 import tn.fst.autoecole1.repository.RemboursementRepository;
 import tn.fst.autoecole1.service.paiement.PasserellePaiement;
 import tn.fst.autoecole1.service.paiement.PasserellePaiementResolver;
@@ -36,19 +36,19 @@ public class RemboursementService {
     private final RemboursementRepository remboursementRepository;
     private final PasserellePaiementResolver passerelles;
     private final NotificationService notificationService;
-    private final FinanceMapper mapper;
     private final Clock clock;
+    private final FinanceMapper mapper;
 
     public RemboursementService(RemboursementRepository remboursementRepository,
                                 PasserellePaiementResolver passerelles,
                                 NotificationService notificationService,
-                                FinanceMapper mapper,
-                                Clock clock) {
+                                Clock clock,
+                                FinanceMapper mapper) {
         this.remboursementRepository = remboursementRepository;
         this.passerelles = passerelles;
         this.notificationService = notificationService;
-        this.mapper = mapper;
         this.clock = clock;
+        this.mapper = mapper;
     }
 
     /**

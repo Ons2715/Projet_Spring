@@ -1,9 +1,12 @@
 package tn.fst.autoecole1.mapper;
 
+import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
+import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
+import org.mapstruct.NullValuePropertyMappingStrategy;
 import org.mapstruct.ReportingPolicy;
 import tn.fst.autoecole1.Entity.Annulation;
 import tn.fst.autoecole1.Entity.Eleve;
@@ -17,6 +20,7 @@ import tn.fst.autoecole1.Entity.Reservation;
 import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.dto.admin.AdminDtos.AnnulationLigneDto;
 import tn.fst.autoecole1.dto.admin.AdminDtos.CompteDto;
+import tn.fst.autoecole1.dto.admin.AdminDtos.CompteRequest;
 import tn.fst.autoecole1.dto.admin.AdminDtos.ExamenHistoriqueDto;
 import tn.fst.autoecole1.dto.admin.AdminDtos.ReservationLigneDto;
 import tn.fst.autoecole1.dto.admin.AdminDtos.ResumeExamensDto;
@@ -26,15 +30,15 @@ import tn.fst.autoecole1.dto.admin.AdminDtos.SeanceHistoriqueDto;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /** Conversion des entités en DTO de l'espace administrateur (comptes, historiques, tableau de bord). */
-@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.ERROR)
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, uses = Textes.class,
+        unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface AdminMapper {
 
-    // ------------------------------------------------------------------ Comptes
 
-    /** {@code eleve}, {@code moniteur} et les résumés peuvent être null. */
     default CompteDto toCompte(Utilisateur u, Eleve eleve, Moniteur moniteur,
                                Collection<Moniteur> tousMoniteurs, long nbReservations,
                                ResumeSeancesDto resumeSeances, ResumeExamensDto resumeExamens) {
@@ -65,7 +69,10 @@ public interface AdminMapper {
         if (formation == null) return null;
         String noms = moniteurs.stream()
                 .filter(mo -> mo.getFormation() != null && formation.getId().equals(mo.getFormation().getId()))
-                .map(mo -> mo.getUtilisateur().getNom())
+                .map(Moniteur::getUtilisateur)
+                .filter(Objects::nonNull)
+                .map(Utilisateur::getNom)
+                .filter(Objects::nonNull)
                 .collect(Collectors.joining(", "));
         return noms.isBlank() ? null : noms;
     }
@@ -120,7 +127,6 @@ public interface AdminMapper {
             expression = "java(moniteur != null && moniteur.getId().equals(i.getReponduParId()))")
     ExamenHistoriqueDto toExamenHistorique(InscriptionExamen i, Moniteur moniteur);
 
-    // ------------------------------------------------------------------ Tableau de bord
 
     @Mapping(target = "dateCreation", source = "r", qualifiedByName = "dateCreation")
     @Mapping(target = "dateSeance", source = "dateReservation")
@@ -145,6 +151,31 @@ public interface AdminMapper {
     @Named("annulationPar")
     static String annulationPar(Annulation a) {
         if (a == null) return null;
-        return a.getType() == TypeAnnulation.ABSENCE ? "ABSENCE" : a.getAnnulePar().name();
+        if (a.getType() == TypeAnnulation.ABSENCE) return "ABSENCE";
+        return a.getAnnulePar() == null ? null : a.getAnnulePar().name();
     }
+
+    // ------------------------------------------------------------------ Requête -> compte
+
+    /** {@code compte} contient les valeurs déjà vérifiées par le service. */
+    @BeanMapping(ignoreByDefault = true)
+    @Mapping(target = "role", source = "compte.role")
+    @Mapping(target = "email", source = "compte.email")
+    @Mapping(target = "nom", source = "compte.nom")
+    @Mapping(target = "telephone", source = "compte.telephone")
+    @Mapping(target = "adresse", source = "compte.adresse", qualifiedByName = "sansEspaces", defaultValue = "")
+    @Mapping(target = "photoProfil", source = "compte.photo")
+    @Mapping(target = "motDePasse", source = "motDePasseHache")
+    @Mapping(target = "actif", constant = "true")
+    Utilisateur nouveauCompte(CompteRequest compte, String motDePasseHache);
+
+    /** Un champ absent garde sa valeur ; le rôle et le mot de passe ne changent pas ici. */
+    @BeanMapping(ignoreByDefault = true,
+            nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "nom", source = "nom")
+    @Mapping(target = "email", source = "email")
+    @Mapping(target = "telephone", source = "telephone")
+    @Mapping(target = "adresse", source = "adresse", qualifiedByName = "sansEspaces")
+    @Mapping(target = "photoProfil", source = "photo")
+    void modifierCompte(CompteRequest compte, @MappingTarget Utilisateur utilisateur);
 }

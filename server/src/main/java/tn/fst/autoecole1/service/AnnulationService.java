@@ -1,6 +1,5 @@
 package tn.fst.autoecole1.service;
 
-import tn.fst.autoecole1.mapper.FinanceMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,6 +8,7 @@ import tn.fst.autoecole1.Entity.Enum.*;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.AnnulationDto;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.ApercuAnnulation;
 import tn.fst.autoecole1.exception.BusinessException;
+import tn.fst.autoecole1.mapper.FinanceMapper;
 import tn.fst.autoecole1.repository.*;
 
 import java.math.BigDecimal;
@@ -35,8 +35,8 @@ public class AnnulationService {
     private final PolitiqueAnnulation politique;
     private final PortefeuilleService portefeuilleService;
     private final NotificationService notificationService;
-    private final FinanceMapper mapper;
     private final Clock clock;
+    private final FinanceMapper mapper;
 
     public AnnulationService(ReservationRepository reservationRepository,
                              AnnulationRepository annulationRepository,
@@ -45,8 +45,8 @@ public class AnnulationService {
                              PolitiqueAnnulation politique,
                              PortefeuilleService portefeuilleService,
                              NotificationService notificationService,
-                             FinanceMapper mapper,
-                             Clock clock) {
+                             Clock clock,
+                             FinanceMapper mapper) {
         this.reservationRepository = reservationRepository;
         this.annulationRepository = annulationRepository;
         this.paiementRepository = paiementRepository;
@@ -54,8 +54,8 @@ public class AnnulationService {
         this.politique = politique;
         this.portefeuilleService = portefeuilleService;
         this.notificationService = notificationService;
-        this.mapper = mapper;
         this.clock = clock;
+        this.mapper = mapper;
     }
 
     /** Résultat interne : l'annulation créée et l'éventuel remboursement à exécuter. */

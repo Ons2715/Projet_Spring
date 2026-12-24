@@ -9,7 +9,6 @@ public final class FinanceDtos {
 
     private FinanceDtos() { }
 
-    /** Aperçu affiché au candidat AVANT confirmation : calculé par le serveur. */
     public record ApercuAnnulation(
             Integer reservationId,
             LocalDateTime dateSeance,

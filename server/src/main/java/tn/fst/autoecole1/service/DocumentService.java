@@ -1,45 +1,38 @@
-
 package tn.fst.autoecole1.service;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import tn.fst.autoecole1.Entity.Document;
+import tn.fst.autoecole1.dto.document.DocumentDtos.DocumentDto;
+import tn.fst.autoecole1.dto.document.DocumentDtos.DocumentRequest;
+import tn.fst.autoecole1.mapper.DocumentMapper;
 import tn.fst.autoecole1.repository.DocumentRepository;
-
-import java.util.List;
+import tn.fst.autoecole1.service.crud.CrudService;
 
 @Service
-@Transactional
-public class DocumentService {
+public class DocumentService extends CrudService<Document, DocumentRequest, DocumentDto> {
 
-    private final DocumentRepository documentRepository;
+    private final LiensEntites liens;
+    private final DocumentMapper mapper;
 
-    public DocumentService(DocumentRepository documentRepository) {
-        this.documentRepository = documentRepository;
+    public DocumentService(DocumentRepository repository, CurrentUserService currentUser,
+            LiensEntites liens, DocumentMapper mapper) {
+        super(repository, currentUser);
+        this.liens = liens;
+        this.mapper = mapper;
     }
 
-    public List<Document> getAllDocuments() {
-        return documentRepository.findAll();
+    @Override
+    protected Document nouvelleEntite() {
+        return new Document();
     }
 
-    public Document getDocumentById(Integer id) {
-        return documentRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Document introuvable"));
+    @Override
+    protected void appliquer(Document e, DocumentRequest r) {
+        mapper.appliquer(r, liens.utilisateur(r.utilisateurId()), e);
     }
 
-    public Document saveDocument(Document document) {
-        return documentRepository.save(document);
-    }
-
-    public Document updateDocument(Integer id, Document document) {
-        // À compléter avec les setters de ton entité.
-        return documentRepository.save(document);
-    }
-
-    public void deleteDocument(Integer id) {
-        Document document = getDocumentById(id);
-        documentRepository.delete(document);
+    @Override
+    protected DocumentDto versDto(Document e) {
+        return mapper.toDto(e);
     }
 }

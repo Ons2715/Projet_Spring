@@ -5,10 +5,12 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 import org.mapstruct.ReportingPolicy;
 import tn.fst.autoecole1.Entity.Annulation;
+import tn.fst.autoecole1.Entity.Moniteur;
 import tn.fst.autoecole1.Entity.Notification;
 import tn.fst.autoecole1.Entity.PortefeuilleMoniteur;
 import tn.fst.autoecole1.Entity.Remboursement;
 import tn.fst.autoecole1.Entity.TransactionPortefeuille;
+import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.Entity.VersementMoniteur;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.AnnulationDto;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.NotificationDto;
@@ -16,9 +18,14 @@ import tn.fst.autoecole1.dto.finance.FinanceDtos.PortefeuilleDto;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.RemboursementDto;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.TransactionDto;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.VersementDto;
+import tn.fst.autoecole1.dto.finance.FinanceDtos.VersementRequest;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /** Conversion entités -> DTO (à appeler dans une transaction : relations LAZY). */
-@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.ERROR)
+@Mapper(componentModel = MappingConstants.ComponentModel.SPRING, uses = Textes.class,
+        unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface FinanceMapper {
 
     @Mapping(target = "annulationId", source = "annulation.id")
@@ -58,4 +65,15 @@ public interface FinanceMapper {
     VersementDto toDto(VersementMoniteur v);
 
     NotificationDto toDto(Notification n);
+
+    /** Nouveau versement ; montant et référence sont ceux vérifiés par le service. */
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "moniteur", source = "moniteur")
+    @Mapping(target = "montant", source = "montant")
+    @Mapping(target = "reference", source = "reference")
+    @Mapping(target = "dateVersement", source = "dateVersement")
+    @Mapping(target = "enregistrePar", source = "enregistrePar")
+    @Mapping(target = "description", source = "request.description", qualifiedByName = "sansEspaces")
+    VersementMoniteur nouveauVersement(VersementRequest request, Moniteur moniteur, BigDecimal montant,
+                                       String reference, LocalDateTime dateVersement, Utilisateur enregistrePar);
 }

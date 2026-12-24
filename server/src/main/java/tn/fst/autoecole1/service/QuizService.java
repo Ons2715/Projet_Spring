@@ -1,45 +1,35 @@
-
 package tn.fst.autoecole1.service;
 
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import tn.fst.autoecole1.Entity.Quiz;
+import tn.fst.autoecole1.dto.quiz.QuizDtos.QuizDto;
+import tn.fst.autoecole1.dto.quiz.QuizDtos.QuizRequest;
+import tn.fst.autoecole1.mapper.QuizMapper;
 import tn.fst.autoecole1.repository.QuizRepository;
-
-import java.util.List;
+import tn.fst.autoecole1.service.crud.CrudService;
 
 @Service
-@Transactional
-public class QuizService {
+public class QuizService extends CrudService<Quiz, QuizRequest, QuizDto> {
 
-    private final QuizRepository quizRepository;
+    private final QuizMapper mapper;
 
-    public QuizService(QuizRepository quizRepository) {
-        this.quizRepository = quizRepository;
+    public QuizService(QuizRepository repository, CurrentUserService currentUser, QuizMapper mapper) {
+        super(repository, currentUser);
+        this.mapper = mapper;
     }
 
-    public List<Quiz> getAllQuiz() {
-        return quizRepository.findAll();
+    @Override
+    protected Quiz nouvelleEntite() {
+        return new Quiz();
     }
 
-    public Quiz getQuizById(Integer id) {
-        return quizRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Quiz introuvable"));
+    @Override
+    protected void appliquer(Quiz e, QuizRequest r) {
+        mapper.appliquer(r, e);
     }
 
-    public Quiz saveQuiz(Quiz quiz) {
-        return quizRepository.save(quiz);
-    }
-
-    public Quiz updateQuiz(Integer id, Quiz quiz) {
-        getQuizById(id);
-        return quizRepository.save(quiz);
-    }
-
-    public void deleteQuiz(Integer id) {
-        quizRepository.delete(getQuizById(id));
+    @Override
+    protected QuizDto versDto(Quiz e) {
+        return mapper.toDto(e);
     }
 }
-

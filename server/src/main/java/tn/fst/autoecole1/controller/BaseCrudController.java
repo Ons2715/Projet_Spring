@@ -1,90 +1,50 @@
 package tn.fst.autoecole1.controller;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import tn.fst.autoecole1.service.crud.CrudService;
 
-import java.lang.reflect.Field;
 import java.util.List;
 
-public abstract class BaseCrudController<T> {
+/** Routes CRUD communes : reçoit un DTO de requête Q et renvoie un DTO de réponse R. */
+public abstract class BaseCrudController<Q, R> {
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    private final CrudService<?, Q, R> crudService;
 
-    private final Class<T> entityClass;
-
-    protected BaseCrudController(Class<T> entityClass) {
-        this.entityClass = entityClass;
+    protected BaseCrudController(CrudService<?, Q, R> crudService) {
+        this.crudService = crudService;
     }
 
     @GetMapping
-    public List<T> getAll() {
-        return entityManager.createQuery(
-                "SELECT entity FROM " + entityClass.getSimpleName() + " entity",
-                entityClass
-        ).getResultList();
+    public List<R> getAll() {
+        return crudService.lister();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<T> getById(@PathVariable Integer id) {
-        T entity = entityManager.find(entityClass, id);
-        return entity == null
-                ? ResponseEntity.notFound().build()
-                : ResponseEntity.ok(entity);
+    public R getById(@PathVariable Integer id) {
+        return crudService.detail(id);
     }
 
     @PostMapping
-    @Transactional
-    public ResponseEntity<T> create(@RequestBody T entity) {
-        entityManager.persist(entity);
-        entityManager.flush();
-        return ResponseEntity.status(HttpStatus.CREATED).body(entity);
+    public ResponseEntity<R> create(@Valid @RequestBody Q request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(crudService.creer(request));
     }
 
     @PutMapping("/{id}")
-    @Transactional
-    public ResponseEntity<T> update(@PathVariable Integer id, @RequestBody T entity) {
-        T existing = entityManager.find(entityClass, id);
-        if (existing == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        setId(entity, id);
-        T updated = entityManager.merge(entity);
-        entityManager.flush();
-        return ResponseEntity.ok(updated);
+    public R update(@PathVariable Integer id, @Valid @RequestBody Q request) {
+        return crudService.modifier(id, request);
     }
 
     @DeleteMapping("/{id}")
-    @Transactional
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
-        T entity = entityManager.find(entityClass, id);
-        if (entity == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        entityManager.remove(entity);
+        crudService.supprimer(id);
         return ResponseEntity.noContent().build();
-    }
-
-    private void setId(T entity, Integer id) {
-        for (Class<?> type = entityClass; type != null; type = type.getSuperclass()) {
-            for (Field field : type.getDeclaredFields()) {
-                if (field.isAnnotationPresent(jakarta.persistence.Id.class)) {
-                    try {
-                        field.setAccessible(true);
-                        field.set(entity, id);
-                        return;
-                    } catch (IllegalAccessException ex) {
-                        throw new IllegalStateException("Unable to set entity id", ex);
-                    }
-                }
-            }
-        }
-        throw new IllegalStateException("Entity " + entityClass.getName() + " has no @Id field");
     }
 }

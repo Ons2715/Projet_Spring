@@ -17,4 +17,8 @@ public final class AuthDtos {
             String photo) { }
 
     public record AuthResponse(UserDto user, String token) { }
+
+    public record EmailDisponibleDto(boolean disponible) { }
+
+    public record CodeValideDto(boolean valid) { }
 }
