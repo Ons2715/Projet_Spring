@@ -1,34 +1,28 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+=======
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import tn.fst.autoecole1.Entity.*;
-import tn.fst.autoecole1.Entity.Enum.TypeAnnulation;
-import tn.fst.autoecole1.Entity.Enum.TypeTransaction;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.*;
+<<<<<<< HEAD
 import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.mapper.FinanceMapper;
+=======
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import tn.fst.autoecole1.repository.*;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Clock;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-/**
- * Portefeuilles virtuels des moniteurs : soldes internes des indemnités dues.
- * Toutes les modifications de solde passent par ce service, sous verrou pessimiste.
- */
-@Service
-public class PortefeuilleService {
+public interface PortefeuilleService {
 
-    private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    void crediterIndemnite(Annulation annulation);
 
+<<<<<<< HEAD
     private final PortefeuilleMoniteurRepository portefeuilleRepository;
     private final TransactionPortefeuilleRepository transactionRepository;
     private final VersementMoniteurRepository versementRepository;
@@ -58,25 +52,15 @@ public class PortefeuilleService {
         this.clock = clock;
         this.mapper = mapper;
     }
+=======
+    VersementDto enregistrerVersement(Utilisateur admin, Integer moniteurId, VersementRequest request);
 
-    /**
-     * Crédite l'indemnité d'une annulation au moniteur de la réservation annulée.
-     * Le moniteur est toujours lu depuis la réservation (jamais depuis la requête),
-     * et un seul crédit est possible par annulation (contrôle + contrainte d'unicité).
-     */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void crediterIndemnite(Annulation annulation) {
-        BigDecimal montant = annulation.getIndemniteMoniteur();
-        if (montant == null || montant.signum() <= 0) {
-            return;
-        }
-        if (annulation.getId() != null && transactionRepository.existsByAnnulationId(annulation.getId())) {
-            throw new BusinessException("Indemnité déjà créditée pour cette annulation.", HttpStatus.CONFLICT);
-        }
-        Reservation reservation = annulation.getReservation();
-        Moniteur moniteur = reservation.getMoniteur();
-        PortefeuilleMoniteur portefeuille = verrouiller(moniteur);
+    PortefeuilleDetail detail(Integer moniteurId);
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 
+    List<PortefeuilleDto> tous();
+
+<<<<<<< HEAD
         portefeuille.setSoldeDisponible(portefeuille.getSoldeDisponible().add(montant));
         portefeuille.setMontantTotalCredite(portefeuille.getMontantTotalCredite().add(montant));
 
@@ -215,3 +199,7 @@ public class PortefeuilleService {
                 zero, zero, zero);
     }
 }
+=======
+    List<VersementDto> tousLesVersements();
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -8,10 +9,13 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.Entity.Formation;
 
+=======
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import tn.fst.autoecole1.dto.auth.RegisterRequest;
 import tn.fst.autoecole1.dto.auth.AuthDtos.AuthResponse;
 import tn.fst.autoecole1.dto.auth.LoginRequest;
 
+<<<<<<< HEAD
 import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.mapper.AuthMapper;
 import tn.fst.autoecole1.mapper.UtilisateurMapper;
@@ -19,12 +23,15 @@ import tn.fst.autoecole1.security.JwtService;
 import tn.fst.autoecole1.repository.UtilisateurRepository;
 import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.FormationRepository;
+=======
+public interface AuthService {
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 
-import java.time.LocalDate;
+    AuthResponse register(RegisterRequest request);
 
-@Service
-public class AuthService {
+    AuthResponse login(LoginRequest request);
 
+<<<<<<< HEAD
     private final UtilisateurRepository utilisateurRepository;
     private final EleveRepository eleveRepository;
     private final PasswordEncoder passwordEncoder;
@@ -120,3 +127,7 @@ public class AuthService {
         return mapper.toAuthResponse(utilisateur, jwtService.genererJeton(utilisateur));
     }
 }
+=======
+    boolean emailDisponible(String email);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

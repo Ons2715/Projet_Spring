@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +23,8 @@ import tn.fst.autoecole1.Entity.InscriptionExamen;
 import tn.fst.autoecole1.Entity.Moniteur;
 import tn.fst.autoecole1.Entity.Paiement;
 import tn.fst.autoecole1.Entity.Reservation;
+=======
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.dto.admin.AdminDtos.CompteRequest;
 import tn.fst.autoecole1.dto.admin.AdminDtos.ComptesDto;
@@ -34,6 +37,7 @@ import tn.fst.autoecole1.dto.admin.AdminDtos.TableauDeBordDto;
 import tn.fst.autoecole1.dto.commun.PageDto;
 import org.springframework.dao.DataIntegrityViolationException;
 import tn.fst.autoecole1.dto.admin.AdminDtos.CompteDto;
+<<<<<<< HEAD
 import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.exception.NotFoundException;
 import tn.fst.autoecole1.mapper.AdminMapper;
@@ -50,20 +54,13 @@ import tn.fst.autoecole1.repository.UtilisateurRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+=======
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.function.Function;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
+<<<<<<< HEAD
 /** Gestion des comptes utilisateurs et tableau de bord réservations / annulations (administrateur). */
 @Service
 public class AdminService {
@@ -138,47 +135,45 @@ public class AdminService {
         int taille = Math.min(Math.max(size, 1), 100);
         Pageable pageable = PageRequest.of(Math.max(page, 0), taille, Sort.by("id").descending());
         String filtre = recherche == null ? "" : recherche.trim();
+=======
+public interface AdminService {
 
-        Page<Utilisateur> resultat = utilisateurRepository.rechercherParRole(Role.eleve, filtre, pageable);
+    // ------------------------------------------------------------------ Comptes
 
+    class CompteRequest {
+        public String role;
+        public String nom;
+        public String email;
+        public String telephone;
+        public String adresse;
+        public String password;
+        public Integer formationId;
+        public String voiture;
+        public String photo;
+    }
+
+    List<CompteDto> listerComptes();
+
+    Map<String, Object> listerCandidatsPagines(int page, int size, String recherche);
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
+
+    Map<String, Object> historique(Integer id);
+
+<<<<<<< HEAD
         return new PageDto<>(enrichirComptes(resultat.getContent()), resultat.getNumber(), resultat.getSize(),
                 resultat.getTotalElements(), resultat.getTotalPages());
     }
+=======
+    CompteDto creerCompte(CompteRequest request);
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 
-    /** Ajoute à chaque compte sa formation, son moniteur et le résumé de ses séances et examens. */
-    private List<CompteDto> enrichirComptes(List<Utilisateur> utilisateurs) {
-        Map<Integer, Eleve> eleves = eleveRepository.findAll().stream()
-                .collect(Collectors.toMap(Eleve::getId, Function.identity()));
-        Map<Integer, Moniteur> moniteurs = moniteurRepository.findAll().stream()
-                .collect(Collectors.toMap(Moniteur::getId, Function.identity()));
-        Map<Integer, Long> reservationsParUtilisateur = new HashMap<>();
-        Map<Integer, List<Reservation>> seancesParUtilisateur = new HashMap<>();
-        for (Reservation r : reservationRepository.findAll()) {
-            if (r.getEleve() != null) {
-                reservationsParUtilisateur.merge(r.getEleve().getId(), 1L, Long::sum);
-                seancesParUtilisateur.computeIfAbsent(r.getEleve().getId(), k -> new ArrayList<>()).add(r);
-            }
-            if (r.getMoniteur() != null) {
-                reservationsParUtilisateur.merge(r.getMoniteur().getId(), 1L, Long::sum);
-                seancesParUtilisateur.computeIfAbsent(r.getMoniteur().getId(), k -> new ArrayList<>()).add(r);
-            }
-        }
-        List<InscriptionExamen> inscriptions = inscriptionExamenRepository.findAll();
+    CompteDto modifierCompte(Integer id, CompteRequest request);
 
-        return utilisateurs.stream()
-                .map(u -> {
-                    Eleve eleve = eleves.get(u.getId());
-                    Moniteur moniteur = moniteurs.get(u.getId());
-                    return mapper.toCompte(u, eleve, moniteur, moniteurs.values(),
-                            reservationsParUtilisateur.getOrDefault(u.getId(), 0L),
-                            mapper.resumeSeances(seancesParUtilisateur.getOrDefault(u.getId(), List.of())),
-                            mapper.resumeExamens(examensConcernes(u, moniteur, inscriptions)));
-                })
-                .toList();
-    }
+    CompteDto changerStatut(Integer id, boolean actif, Utilisateur admin);
 
-    // ------------------------------------------------------------------ Historiques
+    void reinitialiserMotDePasse(Integer id, String motDePasse);
 
+<<<<<<< HEAD
     /** Historique complet des séances et des examens d'un candidat ou d'un moniteur. */
     @Transactional(readOnly = true)
     public HistoriqueDto historique(Integer id) {
@@ -508,3 +503,9 @@ public class AdminService {
         return new BusinessException(message, HttpStatus.BAD_REQUEST);
     }
 }
+=======
+    void supprimerCompte(Integer id, Utilisateur admin);
+
+    Map<String, Object> tableauDeBord(LocalDate du, LocalDate au);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

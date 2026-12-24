@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.controller;
 
+import tn.fst.autoecole1.service.Impl.ExamenVoucherPdfServiceImpl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -54,7 +55,7 @@ public class InscriptionExamenController {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"convocation-" + ExamenVoucherPdfService.reference(id) + ".pdf\"")
+                        "attachment; filename=\"convocation-" + ExamenVoucherPdfServiceImpl.reference(id) + ".pdf\"")
                 .body(pdf);
     }
 

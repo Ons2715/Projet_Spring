@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.stereotype.Service;
 import tn.fst.autoecole1.Entity.Seance;
 import tn.fst.autoecole1.dto.seance.SeanceDtos.SeanceDto;
@@ -36,3 +37,20 @@ public class SeanceService extends CrudService<Seance, SeanceRequest, SeanceDto>
         return mapper.toDto(e);
     }
 }
+=======
+import tn.fst.autoecole1.Entity.Seance;
+import java.util.List;
+
+public interface SeanceService {
+
+    List<Seance> getAllSeances();
+
+    Seance getSeanceById(Integer id);
+
+    Seance saveSeance(Seance seance);
+
+    Seance updateSeance(Integer id, Seance seance);
+
+    void deleteSeance(Integer id);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

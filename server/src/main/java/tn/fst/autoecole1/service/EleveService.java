@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,12 +19,14 @@ import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.FormationRepository;
 import tn.fst.autoecole1.repository.ReservationRepository;
 
+=======
+import tn.fst.autoecole1.Entity.Eleve;
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import java.util.List;
 
-@Service
-@Transactional
-public class EleveService {
+public interface EleveService {
 
+<<<<<<< HEAD
     private final EleveRepository eleveRepository;
     private final FormationRepository formationRepository;
     private final ReservationRepository reservationRepository;
@@ -73,3 +76,15 @@ public class EleveService {
                 .count();
     }
 }
+=======
+    List<Eleve> getAllEleves();
+
+    Eleve getEleveById(Integer id);
+
+    Eleve saveEleve(Eleve eleve);
+
+    Eleve updateEleve(Integer id, Eleve eleve);
+
+    void deleteEleve(Integer id);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

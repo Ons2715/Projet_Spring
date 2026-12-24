@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+import tn.fst.autoecole1.service.Impl.VoucherPdfServiceImpl;
 import tn.fst.autoecole1.security.JwtService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -444,7 +445,7 @@ class AnnulationIntegrationTest {
     @Autowired VoucherPdfService voucherPdfService;
 
     private String qr(Integer reservationId) {
-        return tx.execute(s -> VoucherPdfService.qrContent(reservations.findById(reservationId).orElseThrow()));
+        return tx.execute(s -> VoucherPdfServiceImpl.qrContent(reservations.findById(reservationId).orElseThrow()));
     }
 
     private String code(Integer reservationId) {
@@ -458,7 +459,7 @@ class AnnulationIntegrationTest {
         SeanceValidationService.Resultat r = validationService.valider(moniteurA, qr(id), null);
 
         assertThat(r.mode()).isEqualTo("QR");
-        assertThat(r.voucherId()).isEqualTo(VoucherPdfService.voucherId(id));
+        assertThat(r.voucherId()).isEqualTo(VoucherPdfServiceImpl.voucherId(id));
         assertThat(r.heuresEffectuees()).isEqualByComparingTo("1.0");
         tx.executeWithoutResult(s -> {
             Reservation res = reservations.findById(id).orElseThrow();

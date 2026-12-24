@@ -1,7 +1,10 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.stereotype.Service;
 import tn.fst.autoecole1.Entity.Enum.Role;
+=======
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.config.AnnulationProperties;
 import tn.fst.autoecole1.config.TarificationProperties;
@@ -14,6 +17,7 @@ import tn.fst.autoecole1.service.paiement.PasserellePaiementResolver;
 
 import java.util.List;
 
+<<<<<<< HEAD
 /**
  * Annulation (candidat / moniteur) ou absence : la réservation est clôturée et le remboursement
  * est créé EN_ATTENTE. Rien n'est exécuté automatiquement : l'administrateur valide ensuite
@@ -120,3 +124,13 @@ public class GestionAnnulationService {
         return annulationService.detail(resultat.annulationId());
     }
 }
+=======
+public interface GestionAnnulationService {
+
+    AnnulationDto annulerParCandidat(Utilisateur candidat, Integer reservationId);
+
+    AnnulationDto annulerParMoniteur(Utilisateur moniteur, Integer reservationId, String motif);
+
+    AnnulationDto signalerAbsence(Utilisateur moniteur, Integer reservationId, String commentaire);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

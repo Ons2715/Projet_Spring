@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,11 +13,15 @@ import tn.fst.autoecole1.repository.NotificationRepository;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+=======
+import tn.fst.autoecole1.Entity.Utilisateur;
+import tn.fst.autoecole1.dto.finance.FinanceDtos.NotificationDto;
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import java.util.List;
 
-@Service
-public class NotificationService {
+public interface NotificationService {
 
+<<<<<<< HEAD
     private final NotificationRepository notificationRepository;
     private final CurrentUserService currentUser;
     private final Clock clock;
@@ -64,3 +69,11 @@ public class NotificationService {
         notification.setLue(true);
     }
 }
+=======
+    void notifier(Utilisateur destinataire, String titre, String message, Integer reservationId);
+
+    List<NotificationDto> mesNotifications(Integer utilisateurId);
+
+    void marquerLue(Integer utilisateurId, Integer notificationId);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

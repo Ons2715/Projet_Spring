@@ -1,29 +1,22 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.fst.autoecole1.Entity.Examen;
+=======
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import tn.fst.autoecole1.dto.examen.ExamenDtos.ExamenDto;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.ExamenRequest;
-import tn.fst.autoecole1.exception.BusinessException;
-import tn.fst.autoecole1.exception.NotFoundException;
-import tn.fst.autoecole1.mapper.ExamenMapper;
-import tn.fst.autoecole1.repository.ExamenRepository;
-import tn.fst.autoecole1.repository.InscriptionExamenRepository;
-
-import java.time.Clock;
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
-/** Sessions d'examen (création, modification et suppression par l'administrateur). */
-@Service
-public class ExamenService {
+public interface ExamenService {
 
-    private static final int LIEU_MAX = 255;
+    List<ExamenDto> lister();
 
+<<<<<<< HEAD
     private final ExamenRepository examenRepository;
     private final InscriptionExamenRepository inscriptionRepository;
     private final InscriptionExamenService inscriptionService;
@@ -41,14 +34,15 @@ public class ExamenService {
         this.clock = clock;
         this.mapper = mapper;
     }
+=======
+    ExamenDto detail(Integer id);
 
-    @Transactional(readOnly = true)
-    public List<ExamenDto> lister() {
-        List<Examen> examens = examenRepository.findAll(Sort.by(Sort.Direction.DESC, "dateExamen"));
-        Map<Integer, Long> occupees = inscriptionService.placesOccupees(examens);
-        return examens.stream().map(e -> mapper.toDto(e, occupees.getOrDefault(e.getId(), 0L))).toList();
-    }
+    ExamenDto creer(ExamenRequest request);
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 
+    ExamenDto modifier(Integer id, ExamenRequest request);
+
+<<<<<<< HEAD
     @Transactional(readOnly = true)
     public ExamenDto detail(Integer id) {
         return toDto(examenRepository.findById(id).orElseThrow(ExamenService::introuvable));
@@ -142,3 +136,7 @@ public class ExamenService {
         return new NotFoundException("Examen introuvable.");
     }
 }
+=======
+    void supprimer(Integer id);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

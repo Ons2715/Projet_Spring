@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,14 +20,16 @@ import tn.fst.autoecole1.repository.ReservationRepository;
 import tn.fst.autoecole1.repository.UtilisateurRepository;
 
 import java.util.Base64;
+=======
+import tn.fst.autoecole1.Entity.Reclamation;
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@Service
-@Transactional
-public class ReclamationService {
+public interface ReclamationService {
 
+<<<<<<< HEAD
     private static final Pattern RESERVATION_REFERENCE = Pattern.compile("^booking#(\\d+)$");
     private static final int PIECE_MAX_OCTETS = 2 * 1024 * 1024;
 
@@ -150,3 +153,16 @@ public class ReclamationService {
         return new BusinessException(message, HttpStatus.BAD_REQUEST);
     }
 }
+=======
+    List<Reclamation> getAllReclamations();
+
+    Reclamation getReclamationById(Integer id);
+
+    Reclamation saveReclamation(Reclamation reclamation);
+
+    Reclamation updateReclamation(
+            Integer id, Reclamation reclamation);
+
+    void deleteReclamation(Integer id);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

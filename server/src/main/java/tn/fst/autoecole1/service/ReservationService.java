@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,11 +31,15 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+=======
+import tn.fst.autoecole1.Entity.Reservation;
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+<<<<<<< HEAD
 /** Réservation des séances de conduite par le candidat connecté, et planning du moniteur. */
 @Service
 public class ReservationService {
@@ -263,3 +268,18 @@ public class ReservationService {
         return new BusinessException(message, HttpStatus.CONFLICT);
     }
 }
+=======
+public interface ReservationService {
+
+    List<Reservation> getAllReservations();
+
+    Reservation getReservationById(Integer id);
+
+    Reservation saveReservation(Reservation reservation);
+
+    Reservation updateReservation(
+            Integer id, Reservation reservation);
+
+    void deleteReservation(Integer id);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

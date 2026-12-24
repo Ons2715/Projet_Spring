@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -133,3 +134,23 @@ public class UtilisateurService {
         return new BusinessException(message, HttpStatus.BAD_REQUEST);
     }
 }
+=======
+import tn.fst.autoecole1.Entity.Utilisateur;
+import java.util.List;
+
+public interface UtilisateurService {
+
+    List<Utilisateur> getAllUtilisateurs();
+
+    Utilisateur getUtilisateurById(Integer id);
+
+    Utilisateur getUtilisateurByEmail(String email);
+
+    Utilisateur saveUtilisateur(Utilisateur utilisateur);
+
+    Utilisateur updateUtilisateur(
+            Integer id, Utilisateur utilisateur);
+
+    void deleteUtilisateur(Integer id);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

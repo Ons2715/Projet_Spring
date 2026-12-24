@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.stereotype.Service;
 import tn.fst.autoecole1.Entity.Quiz;
 import tn.fst.autoecole1.dto.quiz.QuizDtos.QuizDto;
@@ -33,3 +34,20 @@ public class QuizService extends CrudService<Quiz, QuizRequest, QuizDto> {
         return mapper.toDto(e);
     }
 }
+=======
+import tn.fst.autoecole1.Entity.Quiz;
+import java.util.List;
+
+public interface QuizService {
+
+    List<Quiz> getAllQuiz();
+
+    Quiz getQuizById(Integer id);
+
+    Quiz saveQuiz(Quiz quiz);
+
+    Quiz updateQuiz(Integer id, Quiz quiz);
+
+    void deleteQuiz(Integer id);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

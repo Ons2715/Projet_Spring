@@ -1,55 +1,18 @@
 package tn.fst.autoecole1.service;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import tn.fst.autoecole1.Entity.Eleve;
-import tn.fst.autoecole1.Entity.Enum.StatutExamen;
-import tn.fst.autoecole1.Entity.Enum.StatutInscriptionExamen;
-import tn.fst.autoecole1.Entity.Enum.TypeExamen;
 import tn.fst.autoecole1.Entity.Examen;
-import tn.fst.autoecole1.Entity.InscriptionExamen;
 import tn.fst.autoecole1.Entity.Utilisateur;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.InscriptionExamenDto;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.ResultatRequest;
 import tn.fst.autoecole1.dto.examen.ExamenDtos.SessionCodeDto;
-import tn.fst.autoecole1.exception.BusinessException;
-import tn.fst.autoecole1.exception.NotFoundException;
-import tn.fst.autoecole1.mapper.ExamenMapper;
-import tn.fst.autoecole1.repository.EleveRepository;
-import tn.fst.autoecole1.repository.ExamenRepository;
-import tn.fst.autoecole1.repository.InscriptionExamenRepository;
-import tn.fst.autoecole1.repository.InscriptionExamenRepository.PlacesOccupees;
-
-import java.math.BigDecimal;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
-/**
- * Demandes d'examen du code : demande du candidat, réponse de l'admin ou d'un moniteur, expiration.
- *
- * Ordre des verrous : élève, puis examen, puis inscription. Chaque transaction d'écriture pose son premier
- * verrou avant toute lecture simple : en REPEATABLE READ, les lectures suivantes voient ainsi ce qu'a validé
- * la transaction qui détenait le verrou.
- */
-@Service
-public class InscriptionExamenService {
+public interface InscriptionExamenService {
 
-    private static final Duration DELAI_REPONSE = Duration.ofHours(24);
-    private static final int TEXTE_MAX = 1000;
-    private static final BigDecimal NOTE_MAX = new BigDecimal("999.99");
-    private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm");
-    private static final Set<StatutInscriptionExamen> RESULTATS = EnumSet.of(
-            StatutInscriptionExamen.presente, StatutInscriptionExamen.absente,
-            StatutInscriptionExamen.reussie, StatutInscriptionExamen.echouee);
+    List<SessionCodeDto> sessionsCode(Utilisateur candidat);
 
+<<<<<<< HEAD
     private final InscriptionExamenRepository inscriptionRepository;
     private final ExamenRepository examenRepository;
     private final EleveRepository eleveRepository;
@@ -73,80 +36,29 @@ public class InscriptionExamenService {
         this.clock = clock;
         this.mapper = mapper;
     }
+=======
+    List<InscriptionExamenDto> duCandidat(Utilisateur candidat);
 
-    // ------------------------------------------------------------------ Candidat
+    InscriptionExamenDto demander(Utilisateur candidat, Integer examenId);
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 
-    @Transactional(readOnly = true)
-    public List<SessionCodeDto> sessionsCode(Utilisateur candidat) {
-        LocalDateTime maintenant = LocalDateTime.now(clock);
-        List<Examen> sessions = examenRepository.findByTypeExamenAndStatutAndDateExamenAfterOrderByDateExamen(
-                TypeExamen.code, StatutExamen.programme, maintenant);
-        Map<Integer, Long> occupees = placesOccupees(sessions);
-        Map<Integer, StatutInscriptionExamen> mesStatuts = inscriptionRepository.findByEleveId(candidat.getId())
-                .stream().collect(Collectors.toMap(i -> i.getExamen().getId(), i -> statutEffectif(i, maintenant)));
-        return sessions.stream()
-                .map(e -> new SessionCodeDto(e.getId(), e.getDateExamen(), e.getLieu(), e.getCapacite(),
-                        Math.max(0, e.getCapacite() - occupees.getOrDefault(e.getId(), 0L)),
-                        mesStatuts.get(e.getId())))
-                .toList();
-    }
+    byte[] convocation(Utilisateur candidat, Integer inscriptionId);
 
-    @Transactional(readOnly = true)
-    public List<InscriptionExamenDto> duCandidat(Utilisateur candidat) {
-        LocalDateTime maintenant = LocalDateTime.now(clock);
-        return inscriptionRepository.findDetailleesDuCandidat(candidat.getId()).stream()
-                .map(i -> toDto(i, maintenant)).toList();
-    }
+    List<InscriptionExamenDto> demandesEnAttente();
 
-    @Transactional
-    public InscriptionExamenDto demander(Utilisateur candidat, Integer examenId) {
-        if (examenId == null) {
-            throw new BusinessException("Veuillez choisir une session d'examen.", HttpStatus.BAD_REQUEST);
-        }
-        Eleve eleve = eleveRepository.findByIdForUpdate(candidat.getId())
-                .orElseThrow(() -> new NotFoundException("Profil candidat introuvable."));
-        Examen examen = examenRepository.findByIdForUpdate(examenId)
-                .orElseThrow(() -> new NotFoundException("Session d'examen introuvable."));
+    InscriptionExamenDto confirmer(Utilisateur auteur, Integer inscriptionId);
 
-        LocalDateTime maintenant = LocalDateTime.now(clock);
-        // Une demande hors délai ne doit pas bloquer le candidat jusqu'au prochain passage de la tâche planifiée.
-        inscriptionRepository.findIdsDemandesDepasseesDuCandidat(eleve.getId(), maintenant).forEach(this::expirer);
+    InscriptionExamenDto refuser(Utilisateur auteur, Integer inscriptionId, String motif);
 
-        if (examen.getTypeExamen() != TypeExamen.code || examen.getStatut() != StatutExamen.programme
-                || !examen.getDateExamen().isAfter(maintenant)) {
-            throw conflit("Cette session d'examen n'est pas ouverte aux demandes.");
-        }
+    InscriptionExamenDto enregistrerResultat(Integer inscriptionId, ResultatRequest request);
 
-        InscriptionExamen inscription = null;
-        for (InscriptionExamen existante : inscriptionRepository.findDetailleesDuCandidat(eleve.getId())) {
-            verifierInscriptionExistante(existante, maintenant);
-            if (existante.getExamen().getId().equals(examenId)) {
-                inscription = existante;
-            }
-        }
-        if (inscription != null && inscription.getStatut() != StatutInscriptionExamen.expiree) {
-            throw conflit(inscription.getStatut() == StatutInscriptionExamen.refusee
-                    ? "Votre demande pour cette session a été refusée. Choisissez une autre session."
-                    : "Vous avez déjà une inscription pour cette session.");
-        }
-        if (placesOccupees(List.of(examen)).getOrDefault(examenId, 0L) >= examen.getCapacite()) {
-            throw conflit("Cette session est complète. Choisissez une autre session.");
-        }
+    List<Integer> idsDemandesDepassees();
 
-        if (inscription == null) {
-            inscription = new InscriptionExamen();
-            inscription.setEleve(eleve);
-            inscription.setExamen(examen);
-        }
-        inscription.setStatut(StatutInscriptionExamen.en_attente);
-        inscription.setDateDemande(maintenant);
-        inscription.setDateLimiteReponse(dateLimite(maintenant, examen));
-        inscription.setDateReponse(null);
-        inscription.setMotifRefus(null);
-        inscription.setReponduParId(null);
-        return toDto(inscriptionRepository.saveAndFlush(inscription), maintenant);
-    }
+    boolean expirer(Integer inscriptionId);
 
+    Map<Integer, Long> placesOccupees(List<Examen> examens);
+
+<<<<<<< HEAD
     /** Convocation PDF : uniquement pour sa propre inscription confirmée à une session encore programmée. */
     @Transactional(readOnly = true)
     public byte[] convocation(Utilisateur candidat, Integer inscriptionId) {
@@ -356,3 +268,7 @@ public class InscriptionExamenService {
         return mapper.toDto(i, statutEffectif(i, maintenant));
     }
 }
+=======
+    void recalculerDatesLimites(Examen examen);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

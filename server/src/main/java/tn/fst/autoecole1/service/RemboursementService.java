@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -20,19 +21,17 @@ import tn.fst.autoecole1.service.paiement.ResultatPasserelle;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+=======
+import tn.fst.autoecole1.Entity.Utilisateur;
+import tn.fst.autoecole1.dto.finance.FinanceDtos.RemboursementDto;
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 import java.util.List;
 
-/**
- * Exécution des remboursements via la passerelle.
- * Règle : un remboursement n'est EFFECTUE qu'après confirmation de la passerelle
- * (ou confirmation manuelle d'un administrateur, ex. restitution en espèces).
- */
-@Service
-public class RemboursementService {
+public interface RemboursementService {
 
-    private static final Logger LOG = LoggerFactory.getLogger(RemboursementService.class);
-    public static final String PASSERELLE_MANUELLE = "manuel";
+    String PASSERELLE_MANUELLE = "manuel";
 
+<<<<<<< HEAD
     private final RemboursementRepository remboursementRepository;
     private final PasserellePaiementResolver passerelles;
     private final NotificationService notificationService;
@@ -50,128 +49,15 @@ public class RemboursementService {
         this.clock = clock;
         this.mapper = mapper;
     }
+=======
+    RemboursementDto traiter(Integer remboursementId);
 
-    /**
-     * Envoie la demande à la passerelle. Appelé APRÈS la validation de l'annulation
-     * (transaction séparée) : un échec de la passerelle n'annule pas l'annulation,
-     * il laisse le remboursement en ECHEC, relançable par l'administrateur.
-     */
-    @Transactional
-    public RemboursementDto traiter(Integer remboursementId) {
-        Remboursement remboursement = remboursementRepository.findByIdForUpdate(remboursementId)
-                .orElseThrow(() -> new BusinessException("Remboursement introuvable.", HttpStatus.NOT_FOUND));
-        if (remboursement.getStatut() == StatutRemboursement.EFFECTUE) {
-            return mapper.toDto(remboursement); // idempotent : jamais de second remboursement
-        }
+    RemboursementDto relancer(Utilisateur admin, Integer remboursementId);
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
 
-        Paiement paiement = remboursement.getPaiement();
-        PasserellePaiement passerelle = passerelles.active();
-        remboursement.setPasserelle(passerelle.code());
-        remboursement.setTentatives(remboursement.getTentatives() + 1);
+    RemboursementDto confirmerManuellement(Utilisateur admin, Integer remboursementId, String reference);
 
-        if (!passerelle.supporteRemboursement(paiement.getMethode())) {
-            remboursement.setStatut(StatutRemboursement.EN_ATTENTE);
-            remboursement.setMessagePasserelle("Le moyen de paiement initial (" + paiement.getMethode()
-                    + ") ne permet pas de remboursement automatique : remboursement manuel à confirmer par l'administrateur.");
-            return mapper.toDto(remboursement);
-        }
+    List<RemboursementDto> tous();
 
-        ResultatPasserelle resultat;
-        try {
-            resultat = passerelle.rembourser(new PasserellePaiement.DemandeRemboursement(
-                    paiement.getReference(),
-                    paiement.getMethode(),
-                    remboursement.getMontant(),
-                    "RMB-" + remboursement.getId()));
-        } catch (RuntimeException exception) {
-            LOG.warn("Erreur passerelle lors du remboursement {}", remboursementId, exception);
-            resultat = ResultatPasserelle.echec("Erreur de communication avec la passerelle : " + exception.getMessage());
-        }
-
-        remboursement.setMessagePasserelle(resultat.message());
-        switch (resultat.statut()) {
-            case CONFIRME -> {
-                if (resultat.reference() == null || resultat.reference().isBlank()) {
-                    // Pas de référence = pas de preuve de confirmation : on ne marque pas effectué.
-                    remboursement.setStatut(StatutRemboursement.EN_ATTENTE);
-                    remboursement.setMessagePasserelle("Confirmation reçue sans référence de transaction : à vérifier.");
-                } else {
-                    marquerEffectue(remboursement, resultat.reference(), passerelle.estSimulee(), null);
-                }
-            }
-            case EN_ATTENTE -> remboursement.setStatut(StatutRemboursement.EN_ATTENTE);
-            case ECHEC -> remboursement.setStatut(StatutRemboursement.ECHEC);
-        }
-        return mapper.toDto(remboursement);
-    }
-
-    /** Relance par l'administrateur d'un remboursement en échec ou en attente. */
-    @Transactional
-    public RemboursementDto relancer(Utilisateur admin, Integer remboursementId) {
-        Remboursement remboursement = remboursementRepository.findByIdForUpdate(remboursementId)
-                .orElseThrow(() -> new BusinessException("Remboursement introuvable.", HttpStatus.NOT_FOUND));
-        if (remboursement.getStatut() == StatutRemboursement.EFFECTUE) {
-            throw new BusinessException("Ce remboursement est déjà effectué.", HttpStatus.CONFLICT);
-        }
-        remboursement.setTraitePar(admin);
-        return traiter(remboursementId);
-    }
-
-    /**
-     * Confirmation manuelle par l'administrateur (ex. remboursement en espèces ou virement
-     * effectué hors passerelle). Une référence de transaction réelle est obligatoire.
-     */
-    @Transactional
-    public RemboursementDto confirmerManuellement(Utilisateur admin, Integer remboursementId, String reference) {
-        if (reference == null || reference.isBlank()) {
-            throw new BusinessException("La référence de la transaction de remboursement est obligatoire.",
-                    HttpStatus.BAD_REQUEST);
-        }
-        Remboursement remboursement = remboursementRepository.findByIdForUpdate(remboursementId)
-                .orElseThrow(() -> new BusinessException("Remboursement introuvable.", HttpStatus.NOT_FOUND));
-        if (remboursement.getStatut() == StatutRemboursement.EFFECTUE) {
-            throw new BusinessException("Ce remboursement est déjà effectué.", HttpStatus.CONFLICT);
-        }
-        remboursement.setPasserelle(PASSERELLE_MANUELLE);
-        remboursement.setMessagePasserelle("Remboursement confirmé manuellement par " + admin.getNom() + ".");
-        marquerEffectue(remboursement, reference.trim(), false, admin);
-        return mapper.toDto(remboursement);
-    }
-
-    @Transactional(readOnly = true)
-    public List<RemboursementDto> tous() {
-        return remboursementRepository.findAllDetailles().stream().map(mapper::toDto).toList();
-    }
-
-    @Transactional(readOnly = true)
-    public List<RemboursementDto> duCandidat(Integer eleveId) {
-        return remboursementRepository.findByEleveId(eleveId).stream().map(mapper::toDto).toList();
-    }
-
-    private void marquerEffectue(Remboursement remboursement, String reference, boolean simule, Utilisateur admin) {
-        Paiement paiement = remboursement.getPaiement();
-        // Somme calculée AVANT le changement de statut (la requête déclenche un flush).
-        java.math.BigDecimal totalRembourse = remboursementRepository
-                .sumByPaiementIdAndStatut(paiement.getId(), StatutRemboursement.EFFECTUE)
-                .add(remboursement.getMontant());
-
-        remboursement.setStatut(StatutRemboursement.EFFECTUE);
-        remboursement.setReferenceTransaction(reference);
-        remboursement.setDateRemboursement(LocalDateTime.now(clock));
-        remboursement.setSimule(simule);
-        if (admin != null) {
-            remboursement.setTraitePar(admin);
-        }
-
-        if (totalRembourse.compareTo(paiement.getMontant()) >= 0) {
-            paiement.setStatut(StatutPaiement.rembourse);
-        }
-
-        var reservation = remboursement.getAnnulation().getReservation();
-        notificationService.notifier(reservation.getEleve().getUtilisateur(), "Remboursement effectué",
-                "Votre remboursement de " + remboursement.getMontant() + " DT pour la séance #"
-                        + reservation.getId() + " a été effectué (réf. " + reference + ")"
-                        + (simule ? " [simulation - environnement de test]." : "."),
-                reservation.getId());
-    }
+    List<RemboursementDto> duCandidat(Integer eleveId);
 }

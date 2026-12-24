@@ -1,6 +1,7 @@
 package tn.fst.autoecole1.service;
 
 import org.springframework.data.domain.Page;
+<<<<<<< HEAD
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mapping.PropertyReferenceException;
@@ -63,3 +64,22 @@ public class FormationService extends CrudService<Formation, FormationRequest, F
         return mapper.toDto(e);
     }
 }
+=======
+import tn.fst.autoecole1.Entity.Formation;
+import java.util.List;
+
+public interface FormationService {
+
+    List<Formation> getAllFormations();
+
+    Page<Formation> getFormationsPaginees(int page, int size, String sortBy);
+
+    Formation getFormationById(Integer id);
+
+    Formation saveFormation(Formation formation);
+
+    Formation updateFormation(Integer id, Formation formation);
+
+    void deleteFormation(Integer id);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)

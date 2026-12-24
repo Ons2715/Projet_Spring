@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+<<<<<<< HEAD
 import org.springframework.stereotype.Service;
 import tn.fst.autoecole1.Entity.Paiement;
 import tn.fst.autoecole1.dto.finance.PaiementDtos.PaiementDto;
@@ -37,3 +38,20 @@ public class PaiementService extends CrudService<Paiement, PaiementRequest, Paie
         return mapper.toDto(e);
     }
 }
+=======
+import tn.fst.autoecole1.Entity.Paiement;
+import java.util.List;
+
+public interface PaiementService {
+
+    List<Paiement> getAllPaiements();
+
+    Paiement getPaiementById(Integer id);
+
+    Paiement savePaiement(Paiement paiement);
+
+    Paiement updatePaiement(Integer id, Paiement paiement);
+
+    void deletePaiement(Integer id);
+}
+>>>>>>> 658930f (Séparer les services en interfaces et implémentations)
