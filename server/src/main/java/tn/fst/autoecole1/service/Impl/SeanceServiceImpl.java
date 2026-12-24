@@ -1,50 +1,39 @@
 package tn.fst.autoecole1.service.Impl;
 
 import tn.fst.autoecole1.service.*;
-
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import tn.fst.autoecole1.Entity.Seance;
+import tn.fst.autoecole1.dto.seance.SeanceDtos.SeanceDto;
+import tn.fst.autoecole1.dto.seance.SeanceDtos.SeanceRequest;
+import tn.fst.autoecole1.mapper.SeanceMapper;
 import tn.fst.autoecole1.repository.SeanceRepository;
-
-import java.util.List;
+import tn.fst.autoecole1.service.crud.CrudService;
 
 @Service
-@Transactional
-public class SeanceServiceImpl implements SeanceService {
+public class SeanceServiceImpl extends CrudService<Seance, SeanceRequest, SeanceDto> implements SeanceService {
 
-    private final SeanceRepository seanceRepository;
+    private final LiensEntites liens;
+    private final SeanceMapper mapper;
 
-    public SeanceServiceImpl(SeanceRepository seanceRepository) {
-        this.seanceRepository = seanceRepository;
+    public SeanceServiceImpl(SeanceRepository repository, CurrentUserService currentUser,
+            LiensEntites liens, SeanceMapper mapper) {
+        super(repository, currentUser);
+        this.liens = liens;
+        this.mapper = mapper;
     }
 
     @Override
-    public List<Seance> getAllSeances() {
-        return seanceRepository.findAll();
+    protected Seance nouvelleEntite() {
+        return new Seance();
     }
 
     @Override
-    public Seance getSeanceById(Integer id) {
-        return seanceRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Séance introuvable"));
+    protected void appliquer(Seance e, SeanceRequest r) {
+        mapper.appliquer(r, liens.eleve(r.eleveId()), liens.moniteur(r.moniteurId()), e);
     }
 
     @Override
-    public Seance saveSeance(Seance seance) {
-        return seanceRepository.save(seance);
-    }
-
-    @Override
-    public Seance updateSeance(Integer id, Seance seance) {
-        getSeanceById(id);
-        return seanceRepository.save(seance);
-    }
-
-    @Override
-    public void deleteSeance(Integer id) {
-        seanceRepository.delete(getSeanceById(id));
+    protected SeanceDto versDto(Seance e) {
+        return mapper.toDto(e);
     }
 }

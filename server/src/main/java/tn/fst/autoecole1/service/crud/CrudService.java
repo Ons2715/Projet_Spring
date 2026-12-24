@@ -16,7 +16,7 @@ import java.util.List;
  * Par défaut tout est réservé à l'administrateur : un service redéfinit {@link #autoriserLecture()} pour ouvrir la lecture.
  */
 @Transactional
-public abstract class CrudService<E, Q, R> {
+public abstract class CrudService<E, Q, R> implements CrudOperations<Q, R> {
 
     private final JpaRepository<E, Integer> repository;
     private final CurrentUserService currentUser;
@@ -38,17 +38,20 @@ public abstract class CrudService<E, Q, R> {
     }
 
     @Transactional(readOnly = true)
+    @Override
     public List<R> lister() {
         autoriserLecture();
         return repository.findAll().stream().map(this::versDto).toList();
     }
 
     @Transactional(readOnly = true)
+    @Override
     public R detail(Integer id) {
         autoriserLecture();
         return versDto(trouver(id));
     }
 
+    @Override
     public R creer(Q request) {
         currentUser.requireRole(Role.admin);
         E entite = nouvelleEntite();
@@ -56,6 +59,7 @@ public abstract class CrudService<E, Q, R> {
         return versDto(repository.saveAndFlush(entite));
     }
 
+    @Override
     public R modifier(Integer id, Q request) {
         currentUser.requireRole(Role.admin);
         E entite = trouver(id);
@@ -63,6 +67,7 @@ public abstract class CrudService<E, Q, R> {
         return versDto(repository.saveAndFlush(entite));
     }
 
+    @Override
     public void supprimer(Integer id) {
         currentUser.requireRole(Role.admin);
         repository.delete(trouver(id));

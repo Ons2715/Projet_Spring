@@ -1,16 +1,13 @@
 package tn.fst.autoecole1.service.Impl;
 
 import tn.fst.autoecole1.service.*;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tn.fst.autoecole1.Entity.Utilisateur;
-import tn.fst.autoecole1.Entity.Eleve;
 import tn.fst.autoecole1.Entity.Formation;
-import tn.fst.autoecole1.Entity.Enum.Role;
 
 import tn.fst.autoecole1.dto.auth.RegisterRequest;
 import tn.fst.autoecole1.dto.auth.AuthDtos.AuthResponse;
@@ -18,6 +15,7 @@ import tn.fst.autoecole1.dto.auth.LoginRequest;
 
 import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.mapper.AuthMapper;
+import tn.fst.autoecole1.mapper.UtilisateurMapper;
 import tn.fst.autoecole1.security.JwtService;
 import tn.fst.autoecole1.repository.UtilisateurRepository;
 import tn.fst.autoecole1.repository.EleveRepository;
@@ -33,7 +31,8 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final FormationRepository formationRepository;
-    private final AuthMapper authMapper;
+    private final AuthMapper mapper;
+    private final UtilisateurMapper utilisateurMapper;
 
     public AuthServiceImpl(
             UtilisateurRepository utilisateurRepository,
@@ -41,14 +40,16 @@ public class AuthServiceImpl implements AuthService {
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
             FormationRepository formationRepository,
-            AuthMapper authMapper) {
+            AuthMapper mapper,
+            UtilisateurMapper utilisateurMapper) {
 
         this.utilisateurRepository = utilisateurRepository;
         this.eleveRepository = eleveRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.formationRepository = formationRepository;
-        this.authMapper = authMapper;
+        this.mapper = mapper;
+        this.utilisateurMapper = utilisateurMapper;
     }
 
     @Transactional
@@ -69,37 +70,15 @@ public class AuthServiceImpl implements AuthService {
             );
         }
 
-        Utilisateur utilisateur = new Utilisateur();
-
-        utilisateur.setNom(request.firstName + " " + request.lastName);
-        utilisateur.setEmail(request.email);
-        utilisateur.setTelephone(request.telephone);
-        utilisateur.setAdresse(
-                request.adresse != null ? request.adresse : ""
-        );
-        utilisateur.setMotDePasse(
-                passwordEncoder.encode(request.password)
-        );
-        if (request.photo != null && request.photo.length() > 2_000_000) {
+        if (request.photo.length() > 2_000_000) {
             throw new BusinessException("La photo est trop volumineuse.", HttpStatus.BAD_REQUEST);
         }
-        utilisateur.setPhotoProfil(request.photo);
+        Formation formation = formationRepository.findById(request.formationId)
+                .orElseThrow(() -> new BusinessException("Formation introuvable.", HttpStatus.BAD_REQUEST));
 
-        // Une inscription publique crée toujours un élève.
-        utilisateur.setRole(Role.eleve);
-
-        utilisateur = utilisateurRepository.save(utilisateur);
-
-        Eleve eleve = new Eleve();
-        eleve.setUtilisateur(utilisateur);
-        eleve.setDateInscription(LocalDate.now());
-        if (request.formationId != null) {
-            Formation formation = formationRepository.findById(request.formationId)
-                    .orElseThrow(() -> new BusinessException("Formation introuvable.", HttpStatus.BAD_REQUEST));
-            eleve.setFormation(formation);
-        }
-
-        eleveRepository.save(eleve);
+        Utilisateur utilisateur = utilisateurRepository.save(
+                mapper.nouveauCandidat(request, passwordEncoder.encode(request.password)));
+        eleveRepository.save(utilisateurMapper.nouvelEleve(utilisateur, formation, LocalDate.now()));
 
         return createResponse(utilisateur);
     }
@@ -142,6 +121,6 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private AuthResponse createResponse(Utilisateur utilisateur) {
-        return authMapper.toAuthResponse(utilisateur, jwtService.genererJeton(utilisateur));
+        return mapper.toAuthResponse(utilisateur, jwtService.genererJeton(utilisateur));
     }
 }

@@ -9,16 +9,16 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import tn.fst.autoecole1.service.crud.CrudService;
+import tn.fst.autoecole1.service.crud.CrudOperations;
 
 import java.util.List;
 
 /** Routes CRUD communes : reçoit un DTO de requête Q et renvoie un DTO de réponse R. */
 public abstract class BaseCrudController<Q, R> {
 
-    private final CrudService<?, Q, R> crudService;
+    private final CrudOperations<Q, R> crudService;
 
-    protected BaseCrudController(CrudService<?, Q, R> crudService) {
+    protected BaseCrudController(CrudOperations<Q, R> crudService) {
         this.crudService = crudService;
     }
 

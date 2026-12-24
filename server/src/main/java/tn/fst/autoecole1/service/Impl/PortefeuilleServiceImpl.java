@@ -1,8 +1,6 @@
 package tn.fst.autoecole1.service.Impl;
 
 import tn.fst.autoecole1.service.*;
-
-import tn.fst.autoecole1.mapper.FinanceMapper;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,6 +11,7 @@ import tn.fst.autoecole1.Entity.Enum.TypeAnnulation;
 import tn.fst.autoecole1.Entity.Enum.TypeTransaction;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.*;
 import tn.fst.autoecole1.exception.BusinessException;
+import tn.fst.autoecole1.mapper.FinanceMapper;
 import tn.fst.autoecole1.repository.*;
 
 import java.math.BigDecimal;
@@ -38,18 +37,18 @@ public class PortefeuilleServiceImpl implements PortefeuilleService {
     private final AnnulationRepository annulationRepository;
     private final RemboursementRepository remboursementRepository;
     private final NotificationService notificationService;
-    private final FinanceMapper mapper;
     private final Clock clock;
+    private final FinanceMapper mapper;
 
     public PortefeuilleServiceImpl(PortefeuilleMoniteurRepository portefeuilleRepository,
-                                   TransactionPortefeuilleRepository transactionRepository,
-                                   VersementMoniteurRepository versementRepository,
-                                   MoniteurRepository moniteurRepository,
-                                   AnnulationRepository annulationRepository,
-                                   RemboursementRepository remboursementRepository,
-                                   NotificationService notificationService,
-                                   FinanceMapper mapper,
-                                   Clock clock) {
+                               TransactionPortefeuilleRepository transactionRepository,
+                               VersementMoniteurRepository versementRepository,
+                               MoniteurRepository moniteurRepository,
+                               AnnulationRepository annulationRepository,
+                               RemboursementRepository remboursementRepository,
+                               NotificationService notificationService,
+                               Clock clock,
+                               FinanceMapper mapper) {
         this.portefeuilleRepository = portefeuilleRepository;
         this.transactionRepository = transactionRepository;
         this.versementRepository = versementRepository;
@@ -57,8 +56,8 @@ public class PortefeuilleServiceImpl implements PortefeuilleService {
         this.annulationRepository = annulationRepository;
         this.remboursementRepository = remboursementRepository;
         this.notificationService = notificationService;
-        this.mapper = mapper;
         this.clock = clock;
+        this.mapper = mapper;
     }
 
     /**
@@ -133,13 +132,7 @@ public class PortefeuilleServiceImpl implements PortefeuilleService {
         }
 
         LocalDateTime maintenant = LocalDateTime.now(clock);
-        VersementMoniteur versement = new VersementMoniteur();
-        versement.setMoniteur(moniteur);
-        versement.setMontant(montant);
-        versement.setReference(reference);
-        versement.setDescription(request.description() == null ? null : request.description().trim());
-        versement.setDateVersement(maintenant);
-        versement.setEnregistrePar(admin);
+        VersementMoniteur versement = mapper.nouveauVersement(request, moniteur, montant, reference, maintenant, admin);
         try {
             versement = versementRepository.saveAndFlush(versement);
         } catch (DataIntegrityViolationException exception) {
@@ -179,7 +172,7 @@ public class PortefeuilleServiceImpl implements PortefeuilleService {
                         .stream().map(mapper::toDto).toList())
                 .orElse(List.of());
         List<AnnulationDto> indemnites = annulationRepository.findByMoniteurId(moniteurId).stream()
-                .filter(a -> a.getIndemniteMoniteur().signum() > 0)
+                .filter(a -> a.getIndemniteMoniteur() != null && a.getIndemniteMoniteur().signum() > 0)
                 .map(a -> mapper.toDto(a, remboursementRepository.findByAnnulationId(a.getId()).orElse(null)))
                 .toList();
         List<VersementDto> versements = versementRepository.findByMoniteurIdOrderByDateVersementDesc(moniteurId)

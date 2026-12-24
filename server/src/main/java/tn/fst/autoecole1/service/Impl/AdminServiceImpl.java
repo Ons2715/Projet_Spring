@@ -1,7 +1,6 @@
 package tn.fst.autoecole1.service.Impl;
 
 import tn.fst.autoecole1.service.*;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -14,7 +13,6 @@ import tn.fst.autoecole1.Entity.Annulation;
 import tn.fst.autoecole1.Entity.Eleve;
 import tn.fst.autoecole1.Entity.Enum.AnnulePar;
 import tn.fst.autoecole1.Entity.Enum.Role;
-import tn.fst.autoecole1.Entity.Enum.StatutInscriptionExamen;
 import tn.fst.autoecole1.Entity.Enum.StatutPaiement;
 import tn.fst.autoecole1.Entity.Enum.StatutReservation;
 import tn.fst.autoecole1.Entity.Enum.TypeAnnulation;
@@ -26,10 +24,21 @@ import tn.fst.autoecole1.Entity.Moniteur;
 import tn.fst.autoecole1.Entity.Paiement;
 import tn.fst.autoecole1.Entity.Reservation;
 import tn.fst.autoecole1.Entity.Utilisateur;
+import tn.fst.autoecole1.dto.admin.AdminDtos.CompteRequest;
+import tn.fst.autoecole1.dto.admin.AdminDtos.ComptesDto;
+import tn.fst.autoecole1.dto.admin.AdminDtos.HistoriqueDto;
+import tn.fst.autoecole1.dto.admin.AdminDtos.IndicateursDto;
+import tn.fst.autoecole1.dto.admin.AdminDtos.JourDto;
+import tn.fst.autoecole1.dto.admin.AdminDtos.MotDePasseRequest;
+import tn.fst.autoecole1.dto.admin.AdminDtos.StatutRequest;
+import tn.fst.autoecole1.dto.admin.AdminDtos.TableauDeBordDto;
+import tn.fst.autoecole1.dto.commun.PageDto;
+import org.springframework.dao.DataIntegrityViolationException;
 import tn.fst.autoecole1.dto.admin.AdminDtos.CompteDto;
 import tn.fst.autoecole1.exception.BusinessException;
 import tn.fst.autoecole1.exception.NotFoundException;
 import tn.fst.autoecole1.mapper.AdminMapper;
+import tn.fst.autoecole1.mapper.UtilisateurMapper;
 import tn.fst.autoecole1.repository.AnnulationRepository;
 import tn.fst.autoecole1.repository.EleveRepository;
 import tn.fst.autoecole1.repository.FormationRepository;
@@ -73,20 +82,24 @@ public class AdminServiceImpl implements AdminService {
     private final PaiementRepository paiementRepository;
     private final InscriptionExamenRepository inscriptionExamenRepository;
     private final PasswordEncoder passwordEncoder;
-    private final AdminMapper mapper;
+    private final CurrentUserService currentUser;
     private final Clock clock;
+    private final AdminMapper mapper;
+    private final UtilisateurMapper utilisateurMapper;
 
     public AdminServiceImpl(UtilisateurRepository utilisateurRepository,
-                            EleveRepository eleveRepository,
-                            MoniteurRepository moniteurRepository,
-                            FormationRepository formationRepository,
-                            ReservationRepository reservationRepository,
-                            AnnulationRepository annulationRepository,
-                            PaiementRepository paiementRepository,
-                            InscriptionExamenRepository inscriptionExamenRepository,
-                            PasswordEncoder passwordEncoder,
-                            AdminMapper mapper,
-                            Clock clock) {
+                        EleveRepository eleveRepository,
+                        MoniteurRepository moniteurRepository,
+                        FormationRepository formationRepository,
+                        ReservationRepository reservationRepository,
+                        AnnulationRepository annulationRepository,
+                        PaiementRepository paiementRepository,
+                        InscriptionExamenRepository inscriptionExamenRepository,
+                        PasswordEncoder passwordEncoder,
+                        CurrentUserService currentUser,
+                        Clock clock,
+                        AdminMapper mapper,
+                        UtilisateurMapper utilisateurMapper) {
         this.utilisateurRepository = utilisateurRepository;
         this.eleveRepository = eleveRepository;
         this.moniteurRepository = moniteurRepository;
@@ -96,13 +109,18 @@ public class AdminServiceImpl implements AdminService {
         this.paiementRepository = paiementRepository;
         this.inscriptionExamenRepository = inscriptionExamenRepository;
         this.passwordEncoder = passwordEncoder;
-        this.mapper = mapper;
+        this.currentUser = currentUser;
         this.clock = clock;
+        this.mapper = mapper;
+        this.utilisateurMapper = utilisateurMapper;
     }
+
+    // ------------------------------------------------------------------ Comptes
 
     @Transactional(readOnly = true)
     @Override
     public List<CompteDto> listerComptes() {
+        currentUser.requireRole(Role.admin);
         List<Utilisateur> utilisateurs = utilisateurRepository.findAll().stream()
                 .sorted(Comparator.comparing(Utilisateur::getId).reversed())
                 .toList();
@@ -118,20 +136,16 @@ public class AdminServiceImpl implements AdminService {
      */
     @Transactional(readOnly = true)
     @Override
-    public Map<String, Object> listerCandidatsPagines(int page, int size, String recherche) {
+    public PageDto<CompteDto> listerCandidatsPagines(int page, int size, String recherche) {
+        currentUser.requireRole(Role.admin);
         int taille = Math.min(Math.max(size, 1), 100);
         Pageable pageable = PageRequest.of(Math.max(page, 0), taille, Sort.by("id").descending());
         String filtre = recherche == null ? "" : recherche.trim();
 
         Page<Utilisateur> resultat = utilisateurRepository.rechercherParRole(Role.eleve, filtre, pageable);
 
-        Map<String, Object> reponse = new LinkedHashMap<>();
-        reponse.put("content", enrichirComptes(resultat.getContent()));
-        reponse.put("page", resultat.getNumber());
-        reponse.put("size", resultat.getSize());
-        reponse.put("totalElements", resultat.getTotalElements());
-        reponse.put("totalPages", resultat.getTotalPages());
-        return reponse;
+        return new PageDto<>(enrichirComptes(resultat.getContent()), resultat.getNumber(), resultat.getSize(),
+                resultat.getTotalElements(), resultat.getTotalPages());
     }
 
     /** Ajoute à chaque compte sa formation, son moniteur et le résumé de ses séances et examens. */
@@ -171,7 +185,8 @@ public class AdminServiceImpl implements AdminService {
     /** Historique complet des séances et des examens d'un candidat ou d'un moniteur. */
     @Transactional(readOnly = true)
     @Override
-    public Map<String, Object> historique(Integer id) {
+    public HistoriqueDto historique(Integer id) {
+        currentUser.requireRole(Role.admin);
         Utilisateur u = trouverUtilisateur(id);
         Moniteur moniteur = u.getRole() == Role.moniteur ? moniteurRepository.findById(id).orElse(null) : null;
 
@@ -190,19 +205,13 @@ public class AdminServiceImpl implements AdminService {
         examens.sort(Comparator.comparing((InscriptionExamen i) -> i.getExamen().getDateExamen(),
                 Comparator.nullsLast(Comparator.reverseOrder())));
 
-        Map<String, Object> reponse = new LinkedHashMap<>();
-        reponse.put("id", u.getId());
-        reponse.put("nom", u.getNom());
-        reponse.put("role", u.getRole().name());
-        reponse.put("formation_nom", moniteur != null && moniteur.getFormation() != null
+        String formation = moniteur != null && moniteur.getFormation() != null
                 ? moniteur.getFormation().getNom()
-                : eleveRepository.findById(id).map(e -> e.getFormation() == null ? null : e.getFormation().getNom()).orElse(null));
-        reponse.put("resume_seances", mapper.resumeSeances(seances));
-        reponse.put("resume_examens", mapper.resumeExamens(examens));
-        reponse.put("seances", seances.stream()
-                .map(r -> mapper.toSeanceHistorique(r, annulations.get(r.getId()))).toList());
-        reponse.put("examens", examens.stream().map(i -> mapper.toExamenHistorique(i, moniteur)).toList());
-        return reponse;
+                : eleveRepository.findById(id).map(e -> e.getFormation() == null ? null : e.getFormation().getNom()).orElse(null);
+        return new HistoriqueDto(u.getId(), u.getNom(), u.getRole().name(), formation,
+                mapper.resumeSeances(seances), mapper.resumeExamens(examens),
+                seances.stream().map(r -> mapper.toSeanceHistorique(r, annulations.get(r.getId()))).toList(),
+                examens.stream().map(i -> mapper.toExamenHistorique(i, moniteur)).toList());
     }
 
     /**
@@ -218,46 +227,33 @@ public class AdminServiceImpl implements AdminService {
         return inscriptions.stream()
                 .filter(i -> moniteur.getId().equals(i.getReponduParId())
                         || (formationId != null && i.getEleve().getFormation() != null
-                        && formationId.equals(i.getEleve().getFormation().getId())))
+                            && formationId.equals(i.getEleve().getFormation().getId())))
                 .toList();
     }
 
     @Transactional
     @Override
     public CompteDto creerCompte(CompteRequest request) {
+        currentUser.requireRole(Role.admin);
         if (request == null) throw invalide("Données manquantes.");
-        Role role = parseRole(request.role);
+        Role role = parseRole(request.role());
         if (role == Role.admin) throw invalide("Seuls des candidats ou des moniteurs peuvent être créés ici.");
-        String email = normaliserEmail(request.email);
+        String email = normaliserEmail(request.email());
         if (utilisateurRepository.existsByEmail(email)) {
             throw new BusinessException("Cette adresse email existe déjà.", HttpStatus.CONFLICT);
         }
-        verifierMotDePasse(request.password);
+        verifierMotDePasse(request.password());
 
-        Utilisateur u = new Utilisateur();
-        u.setRole(role);
-        u.setEmail(email);
-        u.setNom(verifierNom(request.nom));
-        u.setTelephone(verifierTelephone(request.telephone));
-        u.setAdresse(request.adresse == null ? "" : request.adresse.trim());
-        u.setMotDePasse(passwordEncoder.encode(request.password));
-        u.setPhotoProfil(verifierPhoto(request.photo));
-        u.setActif(true);
-        u = utilisateurRepository.saveAndFlush(u);
+        CompteRequest verifie = new CompteRequest(role.name(), verifierNom(request.nom()), email,
+                verifierTelephone(request.telephone()), request.adresse(), null, null, null, verifierPhoto(request.photo()));
+        Utilisateur u = utilisateurRepository.saveAndFlush(
+                mapper.nouveauCompte(verifie, passwordEncoder.encode(request.password())));
 
-        Formation formation = trouverFormation(request.formationId, role == Role.moniteur);
+        Formation formation = trouverFormation(request.formationId(), role == Role.moniteur);
         if (role == Role.eleve) {
-            Eleve eleve = new Eleve();
-            eleve.setUtilisateur(u);
-            eleve.setFormation(formation);
-            eleve.setDateInscription(LocalDate.now(clock));
-            eleveRepository.save(eleve);
+            eleveRepository.save(utilisateurMapper.nouvelEleve(u, formation, LocalDate.now(clock)));
         } else {
-            Moniteur moniteur = new Moniteur();
-            moniteur.setUtilisateur(u);
-            moniteur.setFormation(formation);
-            moniteur.setVoiture(parseVoiture(request.voiture));
-            moniteurRepository.save(moniteur);
+            moniteurRepository.save(utilisateurMapper.nouveauMoniteur(u, formation, parseVoiture(request.voiture())));
         }
         return compte(u.getId());
     }
@@ -265,43 +261,36 @@ public class AdminServiceImpl implements AdminService {
     @Transactional
     @Override
     public CompteDto modifierCompte(Integer id, CompteRequest request) {
+        currentUser.requireRole(Role.admin);
         if (request == null) throw invalide("Données manquantes.");
         Utilisateur u = trouverUtilisateur(id);
-        if (request.nom != null) u.setNom(verifierNom(request.nom));
-        if (request.email != null) {
-            String email = normaliserEmail(request.email);
+        String nom = request.nom() == null ? null : verifierNom(request.nom());
+        String email = null;
+        if (request.email() != null) {
+            email = normaliserEmail(request.email());
             utilisateurRepository.findByEmail(email)
                     .filter(autre -> !autre.getId().equals(id))
                     .ifPresent(autre -> {
                         throw new BusinessException("Cette adresse email existe déjà.", HttpStatus.CONFLICT);
                     });
-            u.setEmail(email);
         }
-        if (request.telephone != null) u.setTelephone(verifierTelephone(request.telephone));
-        if (request.adresse != null) u.setAdresse(request.adresse.trim());
-        if (request.photo != null && !request.photo.isBlank()) u.setPhotoProfil(verifierPhoto(request.photo));
+        String telephone = request.telephone() == null ? null : verifierTelephone(request.telephone());
+        mapper.modifierCompte(new CompteRequest(null, nom, email, telephone, request.adresse(),
+                null, null, null, verifierPhoto(request.photo())), u);
 
         // Les comptes créés sans profil (ancienne création générique) reçoivent leur profil ici.
-        if (u.getRole() == Role.eleve && request.formationId != null) {
-            final Utilisateur utilisateur = u;
-            Eleve eleve = eleveRepository.findById(id).orElseGet(() -> {
-                Eleve nouveau = new Eleve();
-                nouveau.setUtilisateur(utilisateur);
-                nouveau.setDateInscription(LocalDate.now(clock));
-                return nouveau;
-            });
-            eleve.setFormation(trouverFormation(request.formationId, true));
+        if (u.getRole() == Role.eleve && request.formationId() != null) {
+            Eleve eleve = eleveRepository.findById(id)
+                    .orElseGet(() -> utilisateurMapper.nouvelEleve(u, null, LocalDate.now(clock)));
+            eleve.setFormation(trouverFormation(request.formationId(), true));
             eleveRepository.save(eleve);
         }
         if (u.getRole() == Role.moniteur) {
-            final Utilisateur utilisateur = u;
-            Moniteur moniteur = moniteurRepository.findById(id).orElseGet(() -> {
-                Moniteur nouveau = new Moniteur();
-                nouveau.setUtilisateur(utilisateur);
-                return nouveau;
-            });
-            if (request.formationId != null) moniteur.setFormation(trouverFormation(request.formationId, true));
-            if (request.voiture != null && !request.voiture.isBlank()) moniteur.setVoiture(parseVoiture(request.voiture));
+            Moniteur moniteur = moniteurRepository.findById(id)
+                    .orElseGet(() -> utilisateurMapper.nouveauMoniteur(u, null, null));
+            Formation formation = request.formationId() == null ? null : trouverFormation(request.formationId(), true);
+            Voiture voiture = request.voiture() == null || request.voiture().isBlank() ? null : parseVoiture(request.voiture());
+            utilisateurMapper.modifier(formation, voiture, moniteur);
             moniteurRepository.save(moniteur);
         }
         utilisateurRepository.saveAndFlush(u);
@@ -311,7 +300,9 @@ public class AdminServiceImpl implements AdminService {
     /** Active ou désactive un compte. Un compte désactivé est déconnecté et ne peut plus se connecter. */
     @Transactional
     @Override
-    public CompteDto changerStatut(Integer id, boolean actif, Utilisateur admin) {
+    public CompteDto changerStatut(Integer id, StatutRequest request) {
+        Utilisateur admin = currentUser.requireRole(Role.admin);
+        boolean actif = request != null && request.actif();
         if (admin.getId().equals(id) && !actif) {
             throw invalide("Vous ne pouvez pas désactiver votre propre compte.");
         }
@@ -324,7 +315,9 @@ public class AdminServiceImpl implements AdminService {
 
     @Transactional
     @Override
-    public void reinitialiserMotDePasse(Integer id, String motDePasse) {
+    public void reinitialiserMotDePasse(Integer id, MotDePasseRequest request) {
+        currentUser.requireRole(Role.admin);
+        String motDePasse = request == null ? null : request.password();
         verifierMotDePasse(motDePasse);
         Utilisateur u = trouverUtilisateur(id);
         u.setMotDePasse(passwordEncoder.encode(motDePasse));
@@ -338,7 +331,8 @@ public class AdminServiceImpl implements AdminService {
      */
     @Transactional
     @Override
-    public void supprimerCompte(Integer id, Utilisateur admin) {
+    public void supprimerCompte(Integer id) {
+        Utilisateur admin = currentUser.requireRole(Role.admin);
         if (admin.getId().equals(id)) throw invalide("Vous ne pouvez pas supprimer votre propre compte.");
         Utilisateur u = trouverUtilisateur(id);
         if (u.getRole() == Role.admin) throw invalide("Un compte administrateur ne peut pas être supprimé ici.");
@@ -346,7 +340,7 @@ public class AdminServiceImpl implements AdminService {
         boolean historique = !reservationRepository.findByEleveId(id).isEmpty()
                 || !reservationRepository.findByMoniteurIdOrderByDateReservation(id).isEmpty()
                 || paiementRepository.findAll().stream()
-                .anyMatch(p -> p.getEleve() != null && id.equals(p.getEleve().getId()));
+                        .anyMatch(p -> p.getEleve() != null && id.equals(p.getEleve().getId()));
         if (historique) {
             throw new BusinessException("Ce compte possède un historique (réservations ou paiements) : "
                     + "désactivez-le plutôt que de le supprimer.", HttpStatus.CONFLICT);
@@ -354,7 +348,13 @@ public class AdminServiceImpl implements AdminService {
         eleveRepository.findById(id).ifPresent(eleveRepository::delete);
         moniteurRepository.findById(id).ifPresent(moniteurRepository::delete);
         utilisateurRepository.delete(u);
-        utilisateurRepository.flush();
+        try {
+            utilisateurRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            // Données liées (documents, examens, réclamations...) : la transaction est annulée.
+            throw new BusinessException("Ce compte est lié à d'autres données : désactivez-le plutôt "
+                    + "que de le supprimer.", HttpStatus.CONFLICT);
+        }
     }
 
     private CompteDto compte(Integer id) {
@@ -374,7 +374,8 @@ public class AdminServiceImpl implements AdminService {
      */
     @Transactional(readOnly = true)
     @Override
-    public Map<String, Object> tableauDeBord(LocalDate du, LocalDate au) {
+    public TableauDeBordDto tableauDeBord(LocalDate du, LocalDate au) {
+        currentUser.requireRole(Role.admin);
         LocalDate fin = au != null ? au : LocalDate.now(clock);
         LocalDate debut = du != null ? du : fin.minusDays(29);
         if (debut.isAfter(fin)) throw invalide("La date de début doit précéder la date de fin.");
@@ -405,7 +406,8 @@ public class AdminServiceImpl implements AdminService {
                 .filter(a -> a.getType() == TypeAnnulation.ANNULATION && a.getAnnulePar() == AnnulePar.CANDIDAT).count();
         long parMoniteur = annulations.stream()
                 .filter(a -> a.getType() == TypeAnnulation.ANNULATION && a.getAnnulePar() == AnnulePar.MONITEUR).count();
-        BigDecimal encaisse = paiements.stream().map(Paiement::getMontant).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal encaisse = paiements.stream().map(Paiement::getMontant)
+                .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal rembourse = annulations.stream().map(Annulation::getMontantRemboursement)
                 .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal indemnites = annulations.stream().map(Annulation::getIndemniteMoniteur)
@@ -425,41 +427,26 @@ public class AdminServiceImpl implements AdminService {
         for (LocalDate d = debut; !d.isAfter(fin); d = d.plusDays(1)) parJour.put(d, new long[2]);
         reservations.forEach(r -> parJour.computeIfPresent(AdminMapper.dateCreation(r).toLocalDate(), (k, v) -> { v[0]++; return v; }));
         annulations.forEach(a -> parJour.computeIfPresent(a.getDateAnnulation().toLocalDate(), (k, v) -> { v[1]++; return v; }));
-        List<Map<String, Object>> serie = new ArrayList<>();
-        parJour.forEach((jour, v) -> serie.add(Map.<String, Object>of("date", jour.toString(), "reservations", v[0], "annulations", v[1])));
+        List<JourDto> serie = new ArrayList<>();
+        parJour.forEach((jour, v) -> serie.add(new JourDto(jour.toString(), v[0], v[1])));
 
-        Map<String, Object> kpis = new LinkedHashMap<>();
-        kpis.put("reservations", reservations.size());
-        kpis.put("a_venir", aVenir);
-        kpis.put("terminees", reservations.stream().filter(r -> r.getStatut() == StatutReservation.terminee).count());
-        kpis.put("annulations", nbAnnulations);
-        kpis.put("absences", nbAbsences);
-        kpis.put("annulations_candidat", parCandidat);
-        kpis.put("annulations_moniteur", parMoniteur);
-        kpis.put("taux_annulation", reservations.isEmpty() ? 0
+        BigDecimal tauxAnnulation = reservations.isEmpty() ? BigDecimal.ZERO
                 : BigDecimal.valueOf(nbAnnulations * 100L)
-                .divide(BigDecimal.valueOf(reservations.size()), 1, RoundingMode.HALF_UP));
-        kpis.put("montant_encaisse", encaisse);
-        kpis.put("montant_rembourse", rembourse);
-        kpis.put("indemnites_moniteurs", indemnites);
-        kpis.put("revenu_net", encaisse.subtract(rembourse));
+                        .divide(BigDecimal.valueOf(reservations.size()), 1, RoundingMode.HALF_UP);
+        IndicateursDto kpis = new IndicateursDto(reservations.size(), aVenir,
+                reservations.stream().filter(r -> r.getStatut() == StatutReservation.terminee).count(),
+                nbAnnulations, nbAbsences, parCandidat, parMoniteur, tauxAnnulation,
+                encaisse, rembourse, indemnites, encaisse.subtract(rembourse));
 
         List<Utilisateur> utilisateurs = utilisateurRepository.findAll();
-        Map<String, Object> comptes = new LinkedHashMap<>();
-        comptes.put("candidats", utilisateurs.stream().filter(u -> u.getRole() == Role.eleve).count());
-        comptes.put("moniteurs", utilisateurs.stream().filter(u -> u.getRole() == Role.moniteur).count());
-        comptes.put("inactifs", utilisateurs.stream().filter(u -> !u.isActif()).count());
+        ComptesDto comptes = new ComptesDto(
+                utilisateurs.stream().filter(u -> u.getRole() == Role.eleve).count(),
+                utilisateurs.stream().filter(u -> u.getRole() == Role.moniteur).count(),
+                utilisateurs.stream().filter(u -> !u.isActif()).count());
 
-        Map<String, Object> reponse = new LinkedHashMap<>();
-        reponse.put("du", debut.toString());
-        reponse.put("au", fin.toString());
-        reponse.put("kpis", kpis);
-        reponse.put("comptes", comptes);
-        reponse.put("par_statut", parStatut);
-        reponse.put("serie", serie);
-        reponse.put("reservations", reservations.stream().map(mapper::toReservationLigne).toList());
-        reponse.put("annulations", annulations.stream().map(mapper::toAnnulationLigne).toList());
-        return reponse;
+        return new TableauDeBordDto(debut.toString(), fin.toString(), kpis, comptes, parStatut, serie,
+                reservations.stream().map(mapper::toReservationLigne).toList(),
+                annulations.stream().map(mapper::toAnnulationLigne).toList());
     }
 
     private static boolean dansPeriode(LocalDateTime date, LocalDateTime debut, LocalDateTime finExclue) {

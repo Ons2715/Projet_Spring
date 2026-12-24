@@ -1,7 +1,6 @@
 package tn.fst.autoecole1.service.Impl;
 
 import tn.fst.autoecole1.service.*;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,23 +56,23 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
     private final EleveRepository eleveRepository;
     private final NotificationService notificationService;
     private final ExamenVoucherPdfService examenVoucherPdfService;
-    private final ExamenMapper mapper;
     private final Clock clock;
+    private final ExamenMapper mapper;
 
     public InscriptionExamenServiceImpl(InscriptionExamenRepository inscriptionRepository,
-                                        ExamenRepository examenRepository,
-                                        EleveRepository eleveRepository,
-                                        NotificationService notificationService,
-                                        ExamenVoucherPdfService examenVoucherPdfService,
-                                        ExamenMapper mapper,
-                                        Clock clock) {
+                                    ExamenRepository examenRepository,
+                                    EleveRepository eleveRepository,
+                                    NotificationService notificationService,
+                                    ExamenVoucherPdfService examenVoucherPdfService,
+                                    Clock clock,
+                                    ExamenMapper mapper) {
         this.inscriptionRepository = inscriptionRepository;
         this.examenRepository = examenRepository;
         this.eleveRepository = eleveRepository;
         this.notificationService = notificationService;
         this.examenVoucherPdfService = examenVoucherPdfService;
-        this.mapper = mapper;
         this.clock = clock;
+        this.mapper = mapper;
     }
 
     // ------------------------------------------------------------------ Candidat
@@ -238,10 +237,9 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
         if (maintenant.isBefore(inscription.getExamen().getDateExamen())) {
             throw conflit("Le résultat ne peut être saisi qu'après le début de l'examen.");
         }
-        inscription.setStatut(request.statut());
-        inscription.setNote(request.note());
-        inscription.setRemarque(request.remarque() == null || request.remarque().isBlank()
-                ? null : limiter(request.remarque(), "La remarque"));
+        String remarque = request.remarque() == null || request.remarque().isBlank()
+                ? null : limiter(request.remarque(), "La remarque");
+        mapper.appliquer(new ResultatRequest(request.statut(), request.note(), remarque), inscription);
         return toDto(inscription, maintenant);
     }
 

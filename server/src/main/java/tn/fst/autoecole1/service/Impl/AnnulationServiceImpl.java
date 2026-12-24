@@ -1,8 +1,6 @@
 package tn.fst.autoecole1.service.Impl;
 
 import tn.fst.autoecole1.service.*;
-
-import tn.fst.autoecole1.mapper.FinanceMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +9,7 @@ import tn.fst.autoecole1.Entity.Enum.*;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.AnnulationDto;
 import tn.fst.autoecole1.dto.finance.FinanceDtos.ApercuAnnulation;
 import tn.fst.autoecole1.exception.BusinessException;
+import tn.fst.autoecole1.mapper.FinanceMapper;
 import tn.fst.autoecole1.repository.*;
 
 import java.math.BigDecimal;
@@ -37,18 +36,18 @@ public class AnnulationServiceImpl implements AnnulationService {
     private final PolitiqueAnnulation politique;
     private final PortefeuilleService portefeuilleService;
     private final NotificationService notificationService;
-    private final FinanceMapper mapper;
     private final Clock clock;
+    private final FinanceMapper mapper;
 
     public AnnulationServiceImpl(ReservationRepository reservationRepository,
-                                 AnnulationRepository annulationRepository,
-                                 PaiementRepository paiementRepository,
-                                 RemboursementRepository remboursementRepository,
-                                 PolitiqueAnnulation politique,
-                                 PortefeuilleService portefeuilleService,
-                                 NotificationService notificationService,
-                                 FinanceMapper mapper,
-                                 Clock clock) {
+                             AnnulationRepository annulationRepository,
+                             PaiementRepository paiementRepository,
+                             RemboursementRepository remboursementRepository,
+                             PolitiqueAnnulation politique,
+                             PortefeuilleService portefeuilleService,
+                             NotificationService notificationService,
+                             Clock clock,
+                             FinanceMapper mapper) {
         this.reservationRepository = reservationRepository;
         this.annulationRepository = annulationRepository;
         this.paiementRepository = paiementRepository;
@@ -56,8 +55,8 @@ public class AnnulationServiceImpl implements AnnulationService {
         this.politique = politique;
         this.portefeuilleService = portefeuilleService;
         this.notificationService = notificationService;
-        this.mapper = mapper;
         this.clock = clock;
+        this.mapper = mapper;
     }
 
     // ------------------------------------------------------------------ Aperçu candidat
