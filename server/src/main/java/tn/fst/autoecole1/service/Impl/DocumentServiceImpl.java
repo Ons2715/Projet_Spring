@@ -1,39 +1,94 @@
 package tn.fst.autoecole1.service.Impl;
 
-import tn.fst.autoecole1.service.*;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.fst.autoecole1.Entity.Document;
+import tn.fst.autoecole1.Entity.Enum.Role;
 import tn.fst.autoecole1.dto.document.DocumentDtos.DocumentDto;
 import tn.fst.autoecole1.dto.document.DocumentDtos.DocumentRequest;
+import tn.fst.autoecole1.exception.BusinessException;
+import tn.fst.autoecole1.exception.NotFoundException;
 import tn.fst.autoecole1.mapper.DocumentMapper;
 import tn.fst.autoecole1.repository.DocumentRepository;
-import tn.fst.autoecole1.service.crud.CrudService;
+import tn.fst.autoecole1.service.CurrentUserService;
+import tn.fst.autoecole1.service.DocumentService;
+import tn.fst.autoecole1.service.LiensEntites;
+
+import java.util.List;
 
 @Service
-public class DocumentServiceImpl extends CrudService<Document, DocumentRequest, DocumentDto> implements DocumentService {
+@Transactional
+public class DocumentServiceImpl implements DocumentService {
 
+    private final DocumentRepository repository;
+    private final CurrentUserService currentUser;
     private final LiensEntites liens;
     private final DocumentMapper mapper;
 
     public DocumentServiceImpl(DocumentRepository repository, CurrentUserService currentUser,
             LiensEntites liens, DocumentMapper mapper) {
-        super(repository, currentUser);
+        this.repository = repository;
+        this.currentUser = currentUser;
         this.liens = liens;
         this.mapper = mapper;
     }
 
-    @Override
-    protected Document nouvelleEntite() {
-        return new Document();
+    @Transactional(readOnly = true)
+    public List<DocumentDto> lister() {
+        currentUser.requireRole(Role.admin);
+        return repository.findAll().stream().map(mapper::toDto).toList();
     }
 
-    @Override
-    protected void appliquer(Document e, DocumentRequest r) {
-        mapper.appliquer(r, liens.utilisateur(r.utilisateurId()), e);
+    @Transactional(readOnly = true)
+    public DocumentDto detail(@NonNull Integer id) {
+        currentUser.requireRole(Role.admin);
+        return mapper.toDto(trouver(id));
     }
 
-    @Override
-    protected DocumentDto versDto(Document e) {
-        return mapper.toDto(e);
+    public DocumentDto creer(@NonNull DocumentRequest request) {
+        currentUser.requireRole(Role.admin);
+        return mapper.toDto(repository.saveAndFlush(creerEntite(request)));
+    }
+
+    public DocumentDto modifier(@NonNull Integer id, @NonNull DocumentRequest request) {
+        currentUser.requireRole(Role.admin);
+        return mapper.toDto(repository.saveAndFlush(modifierEntite(id, request)));
+    }
+
+    public void supprimer(@NonNull Integer id) {
+        currentUser.requireRole(Role.admin);
+        repository.delete(trouver(id));
+        try {
+            repository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw new BusinessException("Suppression impossible : cet élément est lié à d'autres données.",
+                    HttpStatus.CONFLICT);
+        }
+    }
+
+    @NonNull
+    private Document creerEntite(@NonNull DocumentRequest request) {
+        Document document = new Document();
+        mapper.appliquer(request, liens.utilisateur(request.utilisateurId()), document);
+        return document;
+    }
+
+    @NonNull
+    private Document modifierEntite(@NonNull Integer id, @NonNull DocumentRequest request) {
+        Document document = trouver(id);
+        mapper.appliquer(request, liens.utilisateur(request.utilisateurId()), document);
+        return document;
+    }
+
+    @NonNull
+    private Document trouver(@NonNull Integer id) {
+        Document document = repository.findById(id).orElse(null);
+        if (document == null) {
+            throw new NotFoundException("Élément introuvable.");
+        }
+        return document;
     }
 }
