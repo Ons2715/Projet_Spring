@@ -12,21 +12,30 @@ import tn.fst.autoecole1.dto.reservation.ReservationDtos.ValidationRequest;
 
 public interface ReservationService {
 
+    /** Créneaux déjà réservés. */
     List<CreneauDto> creneauxReserves();
 
+    /** Réservations du candidat connecté. */
     List<ReservationCandidatDto> mesReservations();
 
+    /** Séances du moniteur connecté. */
     List<ReservationMoniteurDto> planningMoniteur();
 
+    /** Détail d'une réservation du candidat connecté. */
     ReservationDto detail(Integer id);
 
+    /** Voucher PDF d'une réservation du candidat connecté. */
     byte[] voucher(Integer id);
 
+    /** Prix d'une séance pour une durée comme "2h" ou "120" (minutes). */
     TarifDto tarif(String duree);
 
+    /** Réserve et paie une séance pour le candidat connecté. */
     ReservationCreeDto reserver(ReservationRequest request);
 
+    /** Déplace une séance du candidat connecté. */
     ReservationDto modifier(Integer id, ReservationRequest request);
 
+    /** Valide la présence du candidat avec le QR code du voucher ou le code à 6 chiffres. */
     SeanceValidationService.Resultat validerPresence(ValidationRequest request);
 }

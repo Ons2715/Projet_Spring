@@ -1,5 +1,6 @@
 package tn.fst.autoecole1.service;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.lang.NonNull;
@@ -18,6 +19,7 @@ import java.util.List;
 
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class QuestionService {
 
     private final QuestionRepository repository;
@@ -25,36 +27,33 @@ public class QuestionService {
     private final LiensEntites liens;
     private final QuizMapper mapper;
 
-    public QuestionService(QuestionRepository repository, CurrentUserService currentUser,
-            LiensEntites liens, QuizMapper mapper) {
-        this.repository = repository;
-        this.currentUser = currentUser;
-        this.liens = liens;
-        this.mapper = mapper;
-    }
-
+    /** Toutes les questions (administrateur). */
     @Transactional(readOnly = true)
     public List<QuestionDto> lister() {
         currentUser.requireRole(Role.admin);
         return repository.findAll().stream().map(mapper::toDto).toList();
     }
 
+    /** La question qui a cet id (administrateur). */
     @Transactional(readOnly = true)
     public QuestionDto detail(@NonNull Integer id) {
         currentUser.requireRole(Role.admin);
         return mapper.toDto(trouver(id));
     }
 
+    /** Crée une question et la rattache à son quiz (administrateur). */
     public QuestionDto creer(@NonNull QuestionRequest request) {
         currentUser.requireRole(Role.admin);
         return mapper.toDto(repository.saveAndFlush(creerEntite(request)));
     }
 
+    /** Modifie une question existante (administrateur). */
     public QuestionDto modifier(@NonNull Integer id, @NonNull QuestionRequest request) {
         currentUser.requireRole(Role.admin);
         return mapper.toDto(repository.saveAndFlush(modifierEntite(id, request)));
     }
 
+    /** Supprime une question (administrateur) ; erreur 409 si d'autres données y sont liées. */
     public void supprimer(@NonNull Integer id) {
         currentUser.requireRole(Role.admin);
         repository.delete(trouver(id));
@@ -66,6 +65,7 @@ public class QuestionService {
         }
     }
 
+    /** Construit une nouvelle question à partir de la requête, sans l'enregistrer. */
     @NonNull
     private Question creerEntite(@NonNull QuestionRequest request) {
         Question question = new Question();
@@ -73,6 +73,7 @@ public class QuestionService {
         return question;
     }
 
+    /** Recopie la requête dans la question existante, sans l'enregistrer. */
     @NonNull
     private Question modifierEntite(@NonNull Integer id, @NonNull QuestionRequest request) {
         Question question = trouver(id);
@@ -80,6 +81,7 @@ public class QuestionService {
         return question;
     }
 
+    /** Cherche la question par son id, ou lève une erreur « introuvable ». */
     @NonNull
     private Question trouver(@NonNull Integer id) {
         Question question = repository.findById(id).orElse(null);

@@ -43,6 +43,7 @@ public class ExamenServiceImpl implements ExamenService {
         this.mapper = mapper;
     }
 
+    /** Toutes les sessions, de la plus récente à la plus ancienne, avec leurs places occupées. */
     @Transactional(readOnly = true)
     @Override
     public List<ExamenDto> lister() {
@@ -51,12 +52,14 @@ public class ExamenServiceImpl implements ExamenService {
         return examens.stream().map(e -> mapper.toDto(e, occupees.getOrDefault(e.getId(), 0L))).toList();
     }
 
+    /** Charge la session, ou lève une erreur « introuvable ». */
     @Transactional(readOnly = true)
     @Override
     public ExamenDto detail(Integer id) {
         return toDto(examenRepository.findById(id).orElseThrow(ExamenServiceImpl::introuvable));
     }
 
+    /** Vérifie les champs et la date (dans le futur), puis enregistre la session. */
     @Transactional
     @Override
     public ExamenDto creer(ExamenRequest request) {
@@ -67,6 +70,10 @@ public class ExamenServiceImpl implements ExamenService {
         return toDto(examenRepository.save(examen));
     }
 
+    /**
+     * Refuse de changer le type s'il y a des inscriptions, ou de réduire la capacité sous le nombre de places
+     * occupées. Un changement de date recalcule les dates limites de réponse.
+     */
     @Transactional
     @Override
     public ExamenDto modifier(Integer id, ExamenRequest request) {
@@ -95,6 +102,7 @@ public class ExamenServiceImpl implements ExamenService {
         return toDto(examen);
     }
 
+    /** Verrouille la session, puis la supprime seulement si elle n'a aucune inscription. */
     @Transactional
     @Override
     public void supprimer(Integer id) {
@@ -108,6 +116,7 @@ public class ExamenServiceImpl implements ExamenService {
 
     // ------------------------------------------------------------------ Interne
 
+    /** Vérifie les champs obligatoires : type, date, lieu et capacité. */
     private static void valider(ExamenRequest request) {
         if (request.typeExamen() == null) {
             throw invalide("Le type d'examen est obligatoire.");
@@ -126,24 +135,29 @@ public class ExamenServiceImpl implements ExamenService {
         }
     }
 
+    /** Refuse une date passée. */
     private void exigerDateFuture(LocalDateTime date) {
         if (!date.isAfter(LocalDateTime.now(clock))) {
             throw invalide("La date de l'examen doit être dans le futur.");
         }
     }
 
+    /** Nombre de places occupées d'une seule session. */
     private long placesOccupees(Examen examen) {
         return inscriptionService.placesOccupees(List.of(examen)).getOrDefault(examen.getId(), 0L);
     }
 
+    /** Convertit la session en DTO avec ses places occupées. */
     private ExamenDto toDto(Examen examen) {
         return mapper.toDto(examen, placesOccupees(examen));
     }
 
+    /** Erreur 400 (requête invalide) avec ce message. */
     private static BusinessException invalide(String message) {
         return new BusinessException(message, HttpStatus.BAD_REQUEST);
     }
 
+    /** Erreur 404 : la session n'existe pas. */
     private static NotFoundException introuvable() {
         return new NotFoundException("Examen introuvable.");
     }

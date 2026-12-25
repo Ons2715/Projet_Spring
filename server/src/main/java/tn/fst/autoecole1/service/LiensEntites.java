@@ -36,20 +36,28 @@ public class LiensEntites {
     private final QuizRepository quiz;
     private final QuestionRepository questions;
 
+    /** Utilisateur lié à cet id. */
     public Utilisateur utilisateur(Integer id) { return trouver(utilisateurs, id, "Utilisateur"); }
 
+    /** Élève lié à cet id. */
     public Eleve eleve(Integer id) { return trouver(eleves, id, "Élève"); }
 
+    /** Moniteur lié à cet id. */
     public Moniteur moniteur(Integer id) { return trouver(moniteurs, id, "Moniteur"); }
 
+    /** Réservation liée à cet id. */
     public Reservation reservation(Integer id) { return trouver(reservations, id, "Réservation"); }
 
+    /** Tranche de paiement liée à cet id. */
     public TranchePaiement tranche(Integer id) { return trouver(tranches, id, "Tranche de paiement"); }
 
+    /** Quiz lié à cet id. */
     public Quiz quiz(Integer id) { return trouver(quiz, id, "Quiz"); }
 
+    /** Question liée à cet id. */
     public Question question(Integer id) { return trouver(questions, id, "Question"); }
 
+    /** Recherche commune : null si l'id est absent, erreur 400 « (nom) introuvable » si l'id est inconnu. */
     private static <T> T trouver(JpaRepository<T, Integer> repository, Integer id, String nom) {
         return id == null ? null : repository.findById(id)
                 .orElseThrow(() -> new BusinessException(nom + " introuvable.", HttpStatus.BAD_REQUEST));

@@ -99,6 +99,10 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         reinitialiser(utilisateur.getEmail(), code.trim(), nouveauMotDePasse);
     }
 
+    /**
+     * Génère un code à 6 chiffres, enregistre son hash et l'envoie par email. Les anciens codes sont invalidés
+     * et un délai minimum est imposé entre deux envois.
+     */
     private void envoyerCode(Utilisateur utilisateur) {
         LocalDateTime maintenant = LocalDateTime.now(clock);
 
@@ -132,6 +136,10 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         controlerCode(email, code);
     }
 
+    /**
+     * Contrôle le code, enregistre le nouveau mot de passe haché, puis invalide les codes et les sessions
+     * ouvertes.
+     */
     @Transactional(noRollbackFor = BusinessException.class)
     @Override
     public void reinitialiser(String email, String code, String nouveauMotDePasse) {
@@ -145,6 +153,10 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         reinitialisationRepository.invaliderPourUtilisateur(utilisateur.getId());
     }
 
+    /**
+     * Vérifie l'expiration, le nombre d'essais et le code. Chaque erreur compte un essai ; au maximum, le code
+     * est invalidé.
+     */
     private ReinitialisationMotDePasse controlerCode(String email, String code) {
         Utilisateur utilisateur = utilisateurRepository.findByEmail(normaliser(email))
                 .orElseThrow(() -> new BusinessException(CODE_INVALIDE, HttpStatus.BAD_REQUEST));
@@ -174,6 +186,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         return demande;
     }
 
+    /** Email sans espaces autour, ou texte vide s'il est null. */
     private static String normaliser(String email) {
         return email == null ? "" : email.trim();
     }

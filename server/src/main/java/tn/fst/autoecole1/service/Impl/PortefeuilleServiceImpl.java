@@ -159,6 +159,10 @@ public class PortefeuilleServiceImpl implements PortefeuilleService {
         return mapper.toDto(versement);
     }
 
+    /**
+     * Rassemble le solde, les transactions, les indemnités et les versements d'un moniteur ; le solde est à 0
+     * s'il n'a pas encore de portefeuille.
+     */
     @Transactional(readOnly = true)
     @Override
     public PortefeuilleDetail detail(Integer moniteurId) {
@@ -197,12 +201,14 @@ public class PortefeuilleServiceImpl implements PortefeuilleService {
                 .toList();
     }
 
+    /** Tous les versements convertis en DTO. */
     @Transactional(readOnly = true)
     @Override
     public List<VersementDto> tousLesVersements() {
         return versementRepository.findAllDetailles().stream().map(mapper::toDto).toList();
     }
 
+    /** Charge le portefeuille du moniteur en le verrouillant ; le crée d'abord s'il n'existe pas. */
     private PortefeuilleMoniteur verrouiller(Moniteur moniteur) {
         return portefeuilleRepository.findByMoniteurIdForUpdate(moniteur.getId())
                 .orElseGet(() -> {
@@ -214,6 +220,7 @@ public class PortefeuilleServiceImpl implements PortefeuilleService {
                 });
     }
 
+    /** Portefeuille à 0 pour un moniteur sans mouvement (affichage seulement, rien n'est enregistré). */
     private PortefeuilleDto vide(Moniteur m) {
         Utilisateur u = m.getUtilisateur();
         BigDecimal zero = BigDecimal.ZERO.setScale(2);

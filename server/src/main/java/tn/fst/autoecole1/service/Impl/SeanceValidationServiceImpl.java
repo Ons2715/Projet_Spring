@@ -61,6 +61,10 @@ public class SeanceValidationServiceImpl implements SeanceValidationService {
         this.clock = clock;
     }
 
+    /**
+     * Retrouve la réservation par QR code ou par code, vérifie son moniteur, son statut et l'horaire, puis
+     * termine la séance, ajoute 1 h au compteur du candidat et le prévient.
+     */
     @Transactional
     @Override
     public Resultat valider(Utilisateur moniteur, String contenuQr, String codeSaisi) {
@@ -140,6 +144,10 @@ public class SeanceValidationServiceImpl implements SeanceValidationService {
                 eleve.getHeuresEffectuees());
     }
 
+    /**
+     * Cherche la séance du moniteur qui a ce code, en priorité parmi celles à valider maintenant. Si plusieurs
+     * correspondent, le QR code est exigé.
+     */
     private Reservation trouverParCode(Utilisateur moniteur, String code) {
         List<Reservation> candidates = reservationRepository
                 .findByMoniteurIdAndCodeValidation(moniteur.getId(), code);
@@ -159,6 +167,7 @@ public class SeanceValidationServiceImpl implements SeanceValidationService {
         return reservationRepository.findByIdForUpdate(choisie.getId()).orElseThrow();
     }
 
+    /** Refuse une séance déjà validée, annulée ou marquée absente. */
     private void verifierStatut(Reservation reservation) {
         StatutReservation statut = reservation.getStatut();
         if (statut == StatutReservation.terminee) {
@@ -174,6 +183,7 @@ public class SeanceValidationServiceImpl implements SeanceValidationService {
         }
     }
 
+    /** Refuse une validation trop tôt ou trop tard par rapport à l'heure de la séance. */
     private void verifierFenetre(Reservation reservation) {
         LocalDateTime maintenant = LocalDateTime.now(clock);
         LocalDateTime debut = reservation.getDateReservation();
@@ -187,16 +197,19 @@ public class SeanceValidationServiceImpl implements SeanceValidationService {
         }
     }
 
+    /** Vrai si la séance peut être validée maintenant (même période que verifierFenetre, sans lever d'erreur). */
     private boolean dansFenetre(Reservation r) {
         LocalDateTime maintenant = LocalDateTime.now(clock);
         return !maintenant.isBefore(r.getDateReservation().minusMinutes(properties.getAvanceMinutes()))
                 && !maintenant.isAfter(r.getDateReservation().plusMinutes(properties.getDelaiApresMinutes()));
     }
 
+    /** Vrai si la séance est attribuée à ce moniteur. */
     private static boolean appartientA(Reservation reservation, Utilisateur moniteur) {
         return reservation.getMoniteur() != null && reservation.getMoniteur().getId().equals(moniteur.getId());
     }
 
+    /** Compare les deux codes en temps constant, pour ne donner aucun indice à un attaquant. */
     private static boolean codesEgaux(String attendu, String recu) {
         if (attendu == null || recu == null) {
             return false;
@@ -206,6 +219,7 @@ public class SeanceValidationServiceImpl implements SeanceValidationService {
 
     // ------------------------------------------------------------------ Anti force brute
 
+    /** Bloque le moniteur s'il a fait trop de tentatives invalides récemment (erreur 429). */
     private void verifierLimite(Integer moniteurId) {
         Deque<Instant> liste = echecs.get(moniteurId);
         if (liste == null) {
@@ -220,6 +234,7 @@ public class SeanceValidationServiceImpl implements SeanceValidationService {
         }
     }
 
+    /** Compte une tentative invalide pour ce moniteur et renvoie l'erreur à lever. */
     private BusinessException echec(Utilisateur moniteur, String message, HttpStatus status) {
         Deque<Instant> liste = echecs.computeIfAbsent(moniteur.getId(), id -> new ArrayDeque<>());
         synchronized (liste) {
@@ -229,6 +244,7 @@ public class SeanceValidationServiceImpl implements SeanceValidationService {
         return new BusinessException(message, status);
     }
 
+    /** Retire de la liste les échecs trop anciens pour être comptés. */
     private void purger(Deque<Instant> liste) {
         Instant limite = clock.instant().minusSeconds(properties.getFenetreEchecsMinutes() * 60L);
         while (!liste.isEmpty() && liste.peekFirst().isBefore(limite)) {

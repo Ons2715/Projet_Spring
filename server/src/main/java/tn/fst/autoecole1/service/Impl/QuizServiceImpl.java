@@ -19,16 +19,19 @@ public class QuizServiceImpl extends CrudService<Quiz, QuizRequest, QuizDto> imp
         this.mapper = mapper;
     }
 
+    /** Quiz vide, à remplir par appliquer(). */
     @Override
     protected Quiz nouvelleEntite() {
         return new Quiz();
     }
 
+    /** Recopie la requête dans le quiz. */
     @Override
     protected void appliquer(Quiz e, QuizRequest r) {
         mapper.appliquer(r, e);
     }
 
+    /** Convertit le quiz en DTO. */
     @Override
     protected QuizDto versDto(Quiz e) {
         return mapper.toDto(e);

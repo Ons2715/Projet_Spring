@@ -51,7 +51,7 @@ public class PaiementSeanceServiceImpl implements PaiementSeanceService {
                 .divide(SOIXANTE, 2, RoundingMode.HALF_UP);
     }
 
-    /** Vérifie la carte saisie par le candidat (format, clé de Luhn, date d'expiration, CVV). */
+    /** Vérifie la carte saisie par le candidat (titulaire, 16 chiffres, date d'expiration, CVV). */
     @Override
     public void validerCarte(CarteBancaire carte) {
         if (carte == null) {
@@ -95,6 +95,10 @@ public class PaiementSeanceServiceImpl implements PaiementSeanceService {
         return payer(reservation, "");
     }
 
+    /**
+     * Calcule le prix, encaisse via la passerelle active et enregistre le paiement. Un refus lève une erreur ;
+     * un prix nul ne crée aucun paiement (renvoie null).
+     */
     private Paiement payer(Reservation reservation, String detailCarte) {
         if (paiementRepository.findByReservationId(reservation.getId()).isPresent()) {
             throw new BusinessException("Cette réservation est déjà payée.", HttpStatus.CONFLICT);
@@ -130,7 +134,7 @@ public class PaiementSeanceServiceImpl implements PaiementSeanceService {
         return paiementRepository.save(paiement);
     }
 
-
+    /** Erreur 400 (requête invalide) avec ce message. */
     private static BusinessException invalide(String message) {
         return new BusinessException(message, HttpStatus.BAD_REQUEST);
     }

@@ -61,6 +61,10 @@ public class AnnulationServiceImpl implements AnnulationService {
 
     // ------------------------------------------------------------------ Aperçu candidat
 
+    /**
+     * Fait le même calcul que l'annulation réelle, sans rien enregistrer, et indique la raison si la séance
+     * n'est pas annulable.
+     */
     @Transactional(readOnly = true)
     @Override
     public ApercuAnnulation apercuCandidat(Utilisateur candidat, Integer reservationId) {
@@ -90,6 +94,10 @@ public class AnnulationServiceImpl implements AnnulationService {
 
     // ------------------------------------------------------------------ Cas B : candidat
 
+    /**
+     * Verrouille la réservation, calcule le remboursement selon le délai, enregistre l'annulation et la demande
+     * de remboursement, puis prévient le candidat et le moniteur.
+     */
     @Transactional
     @Override
     public Resultat annulerParCandidat(Utilisateur candidat, Integer reservationId) {
@@ -130,6 +138,10 @@ public class AnnulationServiceImpl implements AnnulationService {
 
     // ------------------------------------------------------------------ Cas A : moniteur
 
+    /**
+     * Refusée si la séance a déjà commencé. Crée la demande de remboursement du candidat et le prévient ; le
+     * moniteur ne reçoit aucune indemnité.
+     */
     @Transactional
     @Override
     public Resultat annulerParMoniteur(Utilisateur moniteur, Integer reservationId, String motif) {
@@ -166,6 +178,10 @@ public class AnnulationServiceImpl implements AnnulationService {
 
     // ------------------------------------------------------------------ Cas C : absence
 
+    /**
+     * Possible seulement après l'heure prévue. Le candidat n'est pas remboursé ; l'indemnité du moniteur attend
+     * la validation de l'administrateur.
+     */
     @Transactional
     @Override
     public Resultat signalerAbsence(Utilisateur moniteur, Integer reservationId, String commentaire) {
@@ -224,6 +240,7 @@ public class AnnulationServiceImpl implements AnnulationService {
 
     // ------------------------------------------------------------------ Consultation
 
+    /** Charge l'annulation et son remboursement éventuel, ou lève une erreur 404. */
     @Transactional(readOnly = true)
     @Override
     public AnnulationDto detail(Integer annulationId) {
@@ -232,6 +249,7 @@ public class AnnulationServiceImpl implements AnnulationService {
         return mapper.toDto(annulation, remboursementRepository.findByAnnulationId(annulationId).orElse(null));
     }
 
+    /** Toutes les annulations, chacune avec son remboursement éventuel. */
     @Transactional(readOnly = true)
     @Override
     public List<AnnulationDto> toutes() {
@@ -240,6 +258,7 @@ public class AnnulationServiceImpl implements AnnulationService {
                 .toList();
     }
 
+    /** Annulations des séances du candidat, chacune avec son remboursement éventuel. */
     @Transactional(readOnly = true)
     @Override
     public List<AnnulationDto> duCandidat(Integer eleveId) {
@@ -248,6 +267,7 @@ public class AnnulationServiceImpl implements AnnulationService {
                 .toList();
     }
 
+    /** Annulations des séances du moniteur, chacune avec son remboursement éventuel. */
     @Transactional(readOnly = true)
     @Override
     public List<AnnulationDto> duMoniteur(Integer moniteurId) {
@@ -258,6 +278,10 @@ public class AnnulationServiceImpl implements AnnulationService {
 
     // ------------------------------------------------------------------ Interne
 
+    /**
+     * Partie commune aux trois cas : enregistre l'annulation avec ses montants, change le statut de la
+     * réservation et annule la séance liée. Une réservation ne peut être annulée qu'une fois.
+     */
     private Annulation enregistrer(Reservation reservation, Utilisateur auteur, AnnulePar annulePar,
                                    TypeAnnulation type, String motif, Duration delai,
                                    PolitiqueAnnulation.Calcul calcul, LocalDateTime maintenant,
@@ -288,6 +312,10 @@ public class AnnulationServiceImpl implements AnnulationService {
         return annulation;
     }
 
+    /**
+     * Crée un remboursement EN_ATTENTE et renvoie son id, ou null s'il n'y a rien à rembourser. Le total
+     * remboursé ne peut pas dépasser le montant payé.
+     */
     private Integer demanderRemboursement(Annulation annulation, Paiement paiement, LocalDateTime maintenant) {
         BigDecimal montant = annulation.getMontantRemboursement();
         if (paiement == null || montant.signum() <= 0) {
@@ -308,6 +336,7 @@ public class AnnulationServiceImpl implements AnnulationService {
         return remboursementRepository.save(remboursement).getId();
     }
 
+    /** Charge la réservation en la verrouillant, pour empêcher deux annulations simultanées. */
     private Reservation verrouiller(Integer reservationId) {
         return reservationRepository.findByIdForUpdate(reservationId)
                 .orElseThrow(() -> new BusinessException("Réservation introuvable.", HttpStatus.NOT_FOUND));
@@ -320,10 +349,12 @@ public class AnnulationServiceImpl implements AnnulationService {
                 .orElse(null);
     }
 
+    /** Montant du paiement, ou 0 s'il n'y a pas de paiement confirmé. */
     private static BigDecimal montantPaye(Paiement paiement) {
         return paiement == null ? BigDecimal.ZERO : paiement.getMontant();
     }
 
+    /** Vérifie que la réservation appartient bien à ce candidat, sinon erreur 403. */
     private void verifierCandidat(Utilisateur candidat, Reservation reservation) {
         if (candidat.getRole() != Role.eleve || reservation.getEleve() == null
                 || !reservation.getEleve().getId().equals(candidat.getId())) {
@@ -331,6 +362,7 @@ public class AnnulationServiceImpl implements AnnulationService {
         }
     }
 
+    /** Vérifie que la séance est bien attribuée à ce moniteur, sinon erreur 403. */
     private void verifierMoniteur(Utilisateur moniteur, Reservation reservation) {
         if (moniteur.getRole() != Role.moniteur || reservation.getMoniteur() == null
                 || !reservation.getMoniteur().getId().equals(moniteur.getId())) {
@@ -338,6 +370,7 @@ public class AnnulationServiceImpl implements AnnulationService {
         }
     }
 
+    /** Vérifie que la réservation est encore active : ni terminée, ni déjà annulée. */
     private void verifierStatutReserve(Reservation reservation) {
         if (reservation.getStatut() != StatutReservation.reservee
                 || annulationRepository.existsByReservationId(reservation.getId())) {
@@ -347,6 +380,7 @@ public class AnnulationServiceImpl implements AnnulationService {
         }
     }
 
+    /** Raison pour laquelle le candidat ne peut pas annuler, ou null si l'annulation est possible. */
     private String raisonNonAnnulableCandidat(Reservation reservation, LocalDateTime maintenant) {
         if (reservation.getStatut() != StatutReservation.reservee
                 || annulationRepository.existsByReservationId(reservation.getId())) {
@@ -360,6 +394,7 @@ public class AnnulationServiceImpl implements AnnulationService {
         return null;
     }
 
+    /** Vérifie que le motif est présent et le renvoie sans espaces autour. */
     private static String motifObligatoire(String motif) {
         if (motif == null || motif.isBlank()) {
             throw new BusinessException("Le motif de l'annulation est obligatoire.", HttpStatus.BAD_REQUEST);
@@ -367,6 +402,7 @@ public class AnnulationServiceImpl implements AnnulationService {
         return limiter(motif.trim());
     }
 
+    /** Refuse un texte plus long que la limite autorisée. */
     private static String limiter(String texte) {
         if (texte.length() > MOTIF_MAX) {
             throw new BusinessException("Le motif ne peut pas dépasser " + MOTIF_MAX + " caractères.",
@@ -375,6 +411,7 @@ public class AnnulationServiceImpl implements AnnulationService {
         return texte;
     }
 
+    /** Nom du candidat pour les notifications, ou « Le candidat » s'il est inconnu. */
     private static String nomCandidat(Reservation reservation) {
         Eleve eleve = reservation.getEleve();
         return eleve == null || eleve.getUtilisateur() == null ? "Le candidat" : eleve.getUtilisateur().getNom();

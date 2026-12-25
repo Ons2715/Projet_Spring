@@ -65,36 +65,43 @@ public class GestionAnnulationServiceImpl implements GestionAnnulationService {
                 passerelle.estSimulee());
     }
 
+    /** Vérifie le rôle candidat, puis délègue le calcul à AnnulationService. */
     @Override
     public ApercuAnnulation apercuCandidat(Integer reservationId) {
         return annulationService.apercuCandidat(currentUser.requireRole(Role.eleve), reservationId);
     }
 
+    /** Vérifie le rôle candidat, puis annule la séance. */
     @Override
     public AnnulationDto annulerParCandidat(Integer reservationId) {
         return annulerParCandidat(currentUser.requireRole(Role.eleve), reservationId);
     }
 
+    /** Vérifie le rôle candidat, puis renvoie ses propres annulations. */
     @Override
     public List<AnnulationDto> mesAnnulationsCandidat() {
         return annulationService.duCandidat(currentUser.requireRole(Role.eleve).getId());
     }
 
+    /** Vérifie le rôle moniteur, puis annule la séance avec le motif reçu. */
     @Override
     public AnnulationDto annulerParMoniteur(Integer reservationId, MotifRequest request) {
         return annulerParMoniteur(currentUser.requireRole(Role.moniteur), reservationId, motif(request));
     }
 
+    /** Vérifie le rôle moniteur, puis signale l'absence avec le commentaire reçu. */
     @Override
     public AnnulationDto signalerAbsence(Integer reservationId, MotifRequest request) {
         return signalerAbsence(currentUser.requireRole(Role.moniteur), reservationId, motif(request));
     }
 
+    /** Vérifie le rôle moniteur, puis renvoie les annulations de ses séances. */
     @Override
     public List<AnnulationDto> mesAnnulationsMoniteur() {
         return annulationService.duMoniteur(currentUser.requireRole(Role.moniteur).getId());
     }
 
+    /** Vérifie le rôle administrateur, puis renvoie toutes les annulations. */
     @Override
     public List<AnnulationDto> toutes() {
         currentUser.requireRole(Role.admin);
@@ -107,27 +114,32 @@ public class GestionAnnulationServiceImpl implements GestionAnnulationService {
         return annulationService.validerIndemnite(currentUser.requireRole(Role.admin), annulationId);
     }
 
+    /** Motif contenu dans la requête, ou null si la requête est vide. */
     private static String motif(MotifRequest request) {
         return request == null ? null : request.motif();
     }
 
     // ---------------------------------------------------------------- Utilisateur donné
 
+    /** Annule la séance du candidat donné et renvoie le détail de l'annulation. */
     @Override
     public AnnulationDto annulerParCandidat(Utilisateur candidat, Integer reservationId) {
         return finaliser(annulationService.annulerParCandidat(candidat, reservationId));
     }
 
+    /** Annule la séance du moniteur donné et renvoie le détail de l'annulation. */
     @Override
     public AnnulationDto annulerParMoniteur(Utilisateur moniteur, Integer reservationId, String motif) {
         return finaliser(annulationService.annulerParMoniteur(moniteur, reservationId, motif));
     }
 
+    /** Signale l'absence pour le moniteur donné et renvoie le détail enregistré. */
     @Override
     public AnnulationDto signalerAbsence(Utilisateur moniteur, Integer reservationId, String commentaire) {
         return finaliser(annulationService.signalerAbsence(moniteur, reservationId, commentaire));
     }
 
+    /** Recharge l'annulation qui vient d'être créée pour la renvoyer au client. */
     private AnnulationDto finaliser(AnnulationService.Resultat resultat) {
         // Remboursement laissé EN_ATTENTE : exécuté seulement quand l'administrateur le valide.
         return annulationService.detail(resultat.annulationId());

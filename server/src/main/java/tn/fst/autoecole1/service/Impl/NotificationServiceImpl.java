@@ -32,6 +32,7 @@ public class NotificationServiceImpl implements NotificationService {
         this.mapper = mapper;
     }
 
+    /** Enregistre une notification non lue ; ne fait rien s'il n'y a pas de destinataire. */
     @Transactional
     @Override
     public void notifier(Utilisateur destinataire, String titre, String message, Integer reservationId) {
@@ -48,6 +49,7 @@ public class NotificationServiceImpl implements NotificationService {
         notificationRepository.save(notification);
     }
 
+    /** Les 50 dernières notifications de l'utilisateur connecté. */
     @Transactional(readOnly = true)
     @Override
     public List<NotificationDto> mesNotifications() {
@@ -56,6 +58,7 @@ public class NotificationServiceImpl implements NotificationService {
                 .stream().map(mapper::toDto).toList();
     }
 
+    /** Vérifie que la notification appartient à l'utilisateur connecté avant de la marquer comme lue. */
     @Transactional
     @Override
     public void marquerLue(Integer notificationId) {

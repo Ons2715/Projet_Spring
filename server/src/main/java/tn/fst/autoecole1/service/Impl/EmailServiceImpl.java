@@ -33,6 +33,10 @@ public class EmailServiceImpl implements EmailService {
         this.expediteur = expediteur;
     }
 
+    /**
+     * Envoie l'email en version texte et HTML. Si le serveur SMTP n'est pas configuré, le code est seulement
+     * écrit dans la console (mode développement).
+     */
     @Override
     public void envoyerCodeReinitialisation(String destinataire, String nom, String code, long validiteMinutes) {
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();

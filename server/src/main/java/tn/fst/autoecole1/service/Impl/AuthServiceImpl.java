@@ -52,6 +52,10 @@ public class AuthServiceImpl implements AuthService {
         this.utilisateurMapper = utilisateurMapper;
     }
 
+    /**
+     * Vérifie la formation, la photo et l'email, puis crée l'utilisateur (mot de passe haché) et son profil
+     * élève.
+     */
     @Transactional
     @Override
     public AuthResponse register(RegisterRequest request) {
@@ -83,6 +87,10 @@ public class AuthServiceImpl implements AuthService {
         return createResponse(utilisateur);
     }
 
+    /**
+     * Vérifie l'email, le mot de passe et l'état du compte. Le message est le même pour un email inconnu et un
+     * mot de passe faux, afin de ne pas révéler quels comptes existent.
+     */
     @Override
     public AuthResponse login(LoginRequest request) {
 
@@ -120,6 +128,7 @@ public class AuthServiceImpl implements AuthService {
         return email != null && !email.isBlank() && !utilisateurRepository.existsByEmail(email.trim());
     }
 
+    /** Construit la réponse de connexion avec un nouveau jeton JWT. */
     private AuthResponse createResponse(Utilisateur utilisateur) {
         return mapper.toAuthResponse(utilisateur, jwtService.genererJeton(utilisateur));
     }

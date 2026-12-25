@@ -25,6 +25,7 @@ public class ExamenVoucherPdfServiceImpl implements ExamenVoucherPdfService {
     /** Heure de présentation conseillée avant le début de l'examen. */
     private static final int AVANCE_MINUTES = 30;
 
+    /** Assemble la page A4 (en-tête, bande, corps, pied de page) et renvoie le contenu du PDF. */
     @Override
     public byte[] generate(InscriptionExamen inscription) {
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
@@ -46,10 +47,12 @@ public class ExamenVoucherPdfServiceImpl implements ExamenVoucherPdfService {
         }
     }
 
+    /** Référence de la convocation, par exemple EXAM-00000012. */
     public static String reference(Integer inscriptionId) {
         return "EXAM-" + String.format("%08d", inscriptionId);
     }
 
+    /** Texte encodé dans le QR code de la convocation. */
     static String qrContent(InscriptionExamen inscription) {
         return "EduCar examen=" + reference(inscription.getId())
                 + ";inscription=" + inscription.getId()
@@ -58,6 +61,7 @@ public class ExamenVoucherPdfServiceImpl implements ExamenVoucherPdfService {
 
     // ------------------------------------------------------------------ Blocs
 
+    /** En-tête : logo, type d'examen, référence et mention « CONFIRMÉE ». */
     private PdfPTable header(InscriptionExamen inscription) {
         PdfPTable table = new PdfPTable(new float[]{3f, 2f});
         table.setWidthPercentage(100);
@@ -87,6 +91,7 @@ public class ExamenVoucherPdfServiceImpl implements ExamenVoucherPdfService {
         return table;
     }
 
+    /** Corps : à gauche l'examen et le candidat, à droite le QR code et la référence. */
     private PdfPTable body(InscriptionExamen inscription) throws Exception {
         Examen examen = inscription.getExamen();
         PdfPTable layout = new PdfPTable(new float[]{1.65f, 1f});
@@ -177,6 +182,7 @@ public class ExamenVoucherPdfServiceImpl implements ExamenVoucherPdfService {
         return layout;
     }
 
+    /** Pied de page : conseils avant l'examen (selon son type) et référence. */
     private PdfPTable footer(InscriptionExamen inscription) {
         PdfPTable table = new PdfPTable(1);
         table.setWidthPercentage(100);
@@ -221,6 +227,7 @@ public class ExamenVoucherPdfServiceImpl implements ExamenVoucherPdfService {
 
     // ------------------------------------------------------------------ Outils
 
+    /** Cellule sans bordure ni marge. */
     private static PdfPCell plain(Element content) {
         PdfPCell c = new PdfPCell();
         c.setBorder(Rectangle.NO_BORDER);
@@ -229,10 +236,12 @@ public class ExamenVoucherPdfServiceImpl implements ExamenVoucherPdfService {
         return c;
     }
 
+    /** Type d'examen pour le titre de la convocation. */
     private static String typeTitre(Examen examen) {
         return examen.getTypeExamen() == TypeExamen.conduite ? "DE CONDUITE" : "DU CODE";
     }
 
+    /** Type d'examen en toutes lettres. */
     private static String typeLibelle(Examen examen) {
         return examen.getTypeExamen() == TypeExamen.conduite ? "Conduite" : "Code de la route";
     }

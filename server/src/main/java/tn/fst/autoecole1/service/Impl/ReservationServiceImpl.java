@@ -81,6 +81,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     // ------------------------------------------------------------------ Consultation
 
+    /** Vérifie que l'utilisateur est connecté, puis renvoie les créneaux réservés. */
     @Transactional(readOnly = true)
     @Override
     public List<CreneauDto> creneauxReserves() {
@@ -88,6 +89,7 @@ public class ReservationServiceImpl implements ReservationService {
         return reservationRepository.findAllBookingSlots().stream().map(mapper::toCreneau).toList();
     }
 
+    /** Réservations du candidat par date, avec la date d'annulation de celles qui ont été annulées. */
     @Transactional(readOnly = true)
     @Override
     public List<ReservationCandidatDto> mesReservations() {
@@ -104,6 +106,7 @@ public class ReservationServiceImpl implements ReservationService {
                 .toList();
     }
 
+    /** Vérifie le rôle moniteur, puis renvoie ses séances par date. */
     @Transactional(readOnly = true)
     @Override
     public List<ReservationMoniteurDto> planningMoniteur() {
@@ -113,12 +116,14 @@ public class ReservationServiceImpl implements ReservationService {
                 .toList();
     }
 
+    /** Vérifie que la réservation appartient à l'utilisateur connecté, puis la renvoie. */
     @Transactional(readOnly = true)
     @Override
     public ReservationDto detail(Integer id) {
         return mapper.toDto(maReservation(id, "Vous ne pouvez pas consulter cette réservation."));
     }
 
+    /** Vérifie que la réservation appartient à l'utilisateur connecté, puis génère son voucher PDF. */
     @Transactional(readOnly = true)
     @Override
     public byte[] voucher(Integer id) {
@@ -134,6 +139,10 @@ public class ReservationServiceImpl implements ReservationService {
 
     // ------------------------------------------------------------------ Réservation
 
+    /**
+     * Vérifie la demande et la carte, choisit un moniteur libre, enregistre la réservation avec son code de
+     * validation, puis encaisse. Si le paiement est refusé, la réservation est annulée avec la transaction.
+     */
     @Transactional
     @Override
     public ReservationCreeDto reserver(ReservationRequest request) {
@@ -159,6 +168,10 @@ public class ReservationServiceImpl implements ReservationService {
                 paiement == null ? null : mapper.toRecu(paiement, carte.derniersChiffres()));
     }
 
+    /**
+     * Déplace une séance encore réservée, si le délai le permet et sans changer la durée d'une séance payée. Un
+     * moniteur libre est recherché pour le nouvel horaire.
+     */
     @Transactional
     @Override
     public ReservationDto modifier(Integer id, ReservationRequest request) {
@@ -197,6 +210,10 @@ public class ReservationServiceImpl implements ReservationService {
 
     // ------------------------------------------------------------------ Règles
 
+    /**
+     * Charge la réservation et vérifie qu'elle appartient à l'utilisateur connecté, sinon erreur 403 avec
+     * messageRefus.
+     */
     private Reservation maReservation(Integer id, String messageRefus) {
         Integer candidatId = currentUser.requireUser().getId();
         Reservation reservation = reservationRepository.findById(id)
@@ -231,6 +248,7 @@ public class ReservationServiceImpl implements ReservationService {
         throw invalide("Durée invalide.");
     }
 
+    /** Refuse la réservation si l'élève n'a pas encore choisi de formation. */
     private static void exigerFormation(Eleve eleve) {
         if (eleve.getFormation() == null) {
             throw invalide("Choisissez une formation avant de réserver.");
@@ -255,6 +273,10 @@ public class ReservationServiceImpl implements ReservationService {
                 .orElseThrow(() -> conflit("Aucun moniteur disponible pour cette formation à cet horaire."));
     }
 
+    /**
+     * Vrai si l'horaire demandé recouvre une réservation active de la liste. La réservation en cours de
+     * modification (reservationIgnoree) n'est pas comptée.
+     */
     private static boolean chevauche(List<Reservation> reservations, LocalDateTime debut, LocalDateTime fin,
                                      Integer reservationIgnoree) {
         return reservations.stream()
@@ -265,10 +287,12 @@ public class ReservationServiceImpl implements ReservationService {
                         && fin.isAfter(r.getDateReservation()));
     }
 
+    /** Erreur 400 (requête invalide) avec ce message. */
     private static BusinessException invalide(String message) {
         return new BusinessException(message, HttpStatus.BAD_REQUEST);
     }
 
+    /** Erreur 409 (action impossible dans l'état actuel) avec ce message. */
     private static BusinessException conflit(String message) {
         return new BusinessException(message, HttpStatus.CONFLICT);
     }

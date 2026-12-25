@@ -65,6 +65,10 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
             StatutReservation.ANNULEE_PAR_CANDIDAT, "ANNULÉE",
             StatutReservation.ABSENT, "ABSENCE");
 
+    /**
+     * Assemble la page A4 et renvoie le contenu du PDF. Un filigrane est ajouté si la séance est annulée ou
+     * marquée absente.
+     */
     @Override
     public byte[] generate(Reservation reservation) {
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
@@ -90,6 +94,7 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         }
     }
 
+    /** Référence du voucher, par exemple EDUCAR-00000012. */
     public static String voucherId(Integer reservationId) {
         return "EDUCAR-" + String.format("%08d", reservationId);
     }
@@ -104,6 +109,7 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
 
     // ------------------------------------------------------------------ Blocs
 
+    /** En-tête : logo, référence du voucher et statut de la réservation. */
     private PdfPTable header(Reservation reservation) {
         PdfPTable table = new PdfPTable(new float[]{3f, 2f});
         table.setWidthPercentage(100);
@@ -151,6 +157,7 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         return stripe;
     }
 
+    /** Corps : à gauche la séance, le candidat et le moniteur ; à droite le QR code et le code à 6 chiffres. */
     private PdfPTable body(Reservation reservation) throws Exception {
         PdfPTable layout = new PdfPTable(new float[]{1.65f, 1f});
         layout.setWidthPercentage(100);
@@ -238,6 +245,7 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         return layout;
     }
 
+    /** Pied de page : conseils avant la séance et référence. */
     private PdfPTable footer(Reservation reservation) {
         PdfPTable table = new PdfPTable(1);
         table.setWidthPercentage(100);
@@ -278,6 +286,7 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         return wrapper;
     }
 
+    /** Écrit un grand texte transparent en diagonale au milieu de la page. */
     static void watermark(PdfWriter writer, String text) {
         PdfContentByte canvas = writer.getDirectContentUnder();
         PdfGState state = new PdfGState();
@@ -292,6 +301,7 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
 
     // ------------------------------------------------------------------ Outils de mise en page
 
+    /** Cellule colorée sans bordure, avec ses marges verticale et horizontale. */
     static PdfPCell cell(Color background, float paddingV, float paddingH) {
         PdfPCell c = new PdfPCell();
         c.setBorder(Rectangle.NO_BORDER);
@@ -303,12 +313,14 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         return c;
     }
 
+    /** Tableau d'une colonne qui sert de cadre à une carte. */
     static PdfPTable card() {
         PdfPTable t = new PdfPTable(1);
         t.setWidthPercentage(100);
         return t;
     }
 
+    /** Cellule blanche à bordure grise : le contenu d'une carte. */
     static PdfPCell cardCell() {
         PdfPCell c = new PdfPCell();
         c.setBorder(Rectangle.BOX);
@@ -332,12 +344,14 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         return outer;
     }
 
+    /** Titre de section en rouge. */
     static Paragraph section(String title) {
         Paragraph p = new Paragraph(title, F_SECTION);
         p.setSpacingAfter(2);
         return p;
     }
 
+    /** Libellé gris avec sa valeur en gras en dessous. */
     static Paragraph keyValue(String label, String value) {
         Paragraph p = new Paragraph();
         p.setSpacingBefore(6);
@@ -346,6 +360,7 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         return p;
     }
 
+    /** Deux couples libellé / valeur côte à côte. */
     private static PdfPTable keyValues(String l1, String v1, String l2, String v2) {
         PdfPTable t = new PdfPTable(2);
         t.setWidthPercentage(100);
@@ -359,6 +374,7 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         return t;
     }
 
+    /** Ligne de liste précédée d'un tiret rouge. */
     static Paragraph bullet(String text) {
         Paragraph p = new Paragraph();
         p.setSpacingBefore(3);
@@ -367,6 +383,7 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         return p;
     }
 
+    /** Génère l'image PNG du QR code qui contient ce texte. */
     static byte[] qrPng(String content) throws Exception {
         BitMatrix matrix = new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 320, 320,
                 Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M, EncodeHintType.MARGIN, 1));
@@ -375,6 +392,7 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         return qrOutput.toByteArray();
     }
 
+    /** Affiche le code en deux groupes de 3 chiffres ("123 456"), ou des tirets s'il est absent. */
     private static String formatCode(String code) {
         if (code == null || code.length() != 6) {
             return code == null ? "------" : code;
@@ -382,48 +400,58 @@ public class VoucherPdfServiceImpl implements VoucherPdfService {
         return code.substring(0, 3) + " " + code.substring(3);
     }
 
+    /** Affiche la durée en heures si elle est ronde, sinon en minutes. */
     private static String duree(int minutes) {
         return minutes % 60 == 0 ? (minutes / 60) + " h" : minutes + " min";
     }
 
+    /** Affiche le prix en DT, ou « Inclus dans la formation » s'il est absent. */
     private static String prix(BigDecimal prix) {
         return prix == null ? "Inclus dans la formation" : prix.setScale(2) + " DT";
     }
 
+    /** Met la première lettre en majuscule. */
     static String capitalize(String s) {
         return s == null || s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
+    /** Nom du candidat, ou « Candidat » s'il est inconnu. */
     private String studentName(Reservation reservation) {
         Utilisateur user = reservation.getEleve() == null ? null : reservation.getEleve().getUtilisateur();
         return user == null ? "Candidat" : safe(user.getNom());
     }
 
+    /** Nom du moniteur, ou « Non attribué ». */
     private String monitorName(Reservation reservation) {
         Utilisateur user = reservation.getMoniteur() == null ? null : reservation.getMoniteur().getUtilisateur();
         return user == null ? "Non attribué" : safe(user.getNom());
     }
 
+    /** Téléphone du candidat, ou « Non renseigné ». */
     private String studentPhone(Reservation reservation) {
         Utilisateur user = reservation.getEleve() == null ? null : reservation.getEleve().getUtilisateur();
         return user == null ? "Non renseigné" : safe(user.getTelephone());
     }
 
+    /** Email du candidat, ou « Non renseigné ». */
     private String studentEmail(Reservation reservation) {
         Utilisateur user = reservation.getEleve() == null ? null : reservation.getEleve().getUtilisateur();
         return user == null ? "Non renseigné" : safe(user.getEmail());
     }
 
+    /** Formation du candidat, ou « Non renseignée ». */
     private String studentFormation(Reservation reservation) {
         return reservation.getEleve() == null || reservation.getEleve().getFormation() == null
                 ? "Non renseignée" : safe(reservation.getEleve().getFormation().getNom());
     }
 
+    /** Téléphone du moniteur, ou « Non renseigné ». */
     private String monitorPhone(Reservation reservation) {
         Utilisateur user = reservation.getMoniteur() == null ? null : reservation.getMoniteur().getUtilisateur();
         return user == null ? "Non renseigné" : safe(user.getTelephone());
     }
 
+    /** Remplace une valeur vide par « Non renseigné ». */
     static String safe(String value) {
         return value == null || value.isBlank() ? "Non renseigné" : value;
     }

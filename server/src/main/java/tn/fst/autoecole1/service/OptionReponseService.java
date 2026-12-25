@@ -21,16 +21,19 @@ public class OptionReponseService extends CrudService<OptionReponse, OptionRepon
         this.mapper = mapper;
     }
 
+    /** Option de réponse vide, à remplir par appliquer(). */
     @Override
     protected OptionReponse nouvelleEntite() {
         return new OptionReponse();
     }
 
+    /** Recopie la requête dans l'option et la rattache à sa question. */
     @Override
     protected void appliquer(OptionReponse e, OptionReponseRequest r) {
         mapper.appliquer(r, liens.question(r.questionId()), e);
     }
 
+    /** Convertit l'option de réponse en DTO. */
     @Override
     protected OptionReponseDto versDto(OptionReponse e) {
         return mapper.toDto(e);

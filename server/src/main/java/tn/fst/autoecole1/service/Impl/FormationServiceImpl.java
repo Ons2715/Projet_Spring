@@ -32,6 +32,7 @@ public class FormationServiceImpl extends CrudService<Formation, FormationReques
     @Override
     protected void autoriserLecture() { }
 
+    /** Limite la taille d'une page entre 1 et 100 et refuse un champ de tri inconnu. */
     @Transactional(readOnly = true)
     @Override
     public Page<FormationDto> paginer(int page, int size, String sortBy) {
@@ -45,11 +46,13 @@ public class FormationServiceImpl extends CrudService<Formation, FormationReques
         }
     }
 
+    /** Formation vide, à remplir par appliquer(). */
     @Override
     protected Formation nouvelleEntite() {
         return new Formation();
     }
 
+    /** Vérifie que le nom n'est pas déjà pris par une autre formation, puis recopie la requête. */
     @Override
     protected void appliquer(Formation e, FormationRequest r) {
         boolean nomPris = e.getId() == null ? formationRepository.existsByNom(r.nom())
@@ -60,6 +63,7 @@ public class FormationServiceImpl extends CrudService<Formation, FormationReques
         mapper.appliquer(r, e);
     }
 
+    /** Convertit la formation en DTO. */
     @Override
     protected FormationDto versDto(Formation e) {
         return mapper.toDto(e);

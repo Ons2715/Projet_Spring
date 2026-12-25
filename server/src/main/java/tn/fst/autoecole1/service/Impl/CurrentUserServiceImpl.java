@@ -31,6 +31,7 @@ public class CurrentUserServiceImpl implements CurrentUserService {
         return authentication != null && authentication.getPrincipal() instanceof Integer id ? id : null;
     }
 
+    /** Recharge l'utilisateur depuis la base à chaque appel : un compte désactivé est refusé aussitôt. */
     @Override
     public Utilisateur requireUser() {
         Integer userId = currentUserId();
@@ -44,6 +45,7 @@ public class CurrentUserServiceImpl implements CurrentUserService {
         return utilisateur;
     }
 
+    /** Vérifie la connexion puis le rôle, et renvoie l'utilisateur. */
     @Override
     public Utilisateur requireRole(Role role) {
         Utilisateur utilisateur = requireUser();
@@ -63,6 +65,7 @@ public class CurrentUserServiceImpl implements CurrentUserService {
         return utilisateur;
     }
 
+    /** Message d'erreur affiché quand l'utilisateur n'a pas le rôle exigé. */
     private String messageRole(Role role) {
         return switch (role) {
             case admin -> "Accès réservé à l'administrateur.";
@@ -71,6 +74,7 @@ public class CurrentUserServiceImpl implements CurrentUserService {
         };
     }
 
+    /** Erreur 401 : session absente ou invalide. */
     private BusinessException unauthorized() {
         return new BusinessException("Session invalide. Veuillez vous reconnecter.", HttpStatus.UNAUTHORIZED);
     }

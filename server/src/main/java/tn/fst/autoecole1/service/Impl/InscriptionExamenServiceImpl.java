@@ -77,6 +77,7 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
 
     // ------------------------------------------------------------------ Candidat
 
+    /** Sessions du code programmées et à venir ; le statut du candidat est null s'il n'a rien demandé. */
     @Transactional(readOnly = true)
     @Override
     public List<SessionCodeDto> sessionsCode(Utilisateur candidat) {
@@ -93,6 +94,7 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
                 .toList();
     }
 
+    /** Demandes du candidat, avec leur statut réel au moment de l'appel. */
     @Transactional(readOnly = true)
     @Override
     public List<InscriptionExamenDto> duCandidat(Utilisateur candidat) {
@@ -101,6 +103,10 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
                 .map(i -> toDto(i, maintenant)).toList();
     }
 
+    /**
+     * Vérifie que la session est ouverte, que le candidat n'a pas déjà une demande ou une inscription bloquante
+     * et qu'il reste une place. Une demande expirée pour la même session est réutilisée.
+     */
     @Transactional
     @Override
     public InscriptionExamenDto demander(Utilisateur candidat, Integer examenId) {
@@ -171,6 +177,7 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
 
     // ------------------------------------------------------------------ Admin / moniteur
 
+    /** Demandes en attente dont le délai de réponse n'est pas dépassé. */
     @Transactional(readOnly = true)
     @Override
     public List<InscriptionExamenDto> demandesEnAttente() {
@@ -179,6 +186,10 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
                 .map(i -> toDto(i, maintenant)).toList();
     }
 
+    /**
+     * Vérifie que la demande attend encore une réponse et que la session est toujours programmée, puis inscrit
+     * le candidat et le prévient.
+     */
     @Transactional
     @Override
     public InscriptionExamenDto confirmer(Utilisateur auteur, Integer inscriptionId) {
@@ -197,6 +208,10 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
         return toDto(inscription, maintenant);
     }
 
+    /**
+     * Vérifie le motif et que la demande attend encore une réponse, puis enregistre le refus et prévient le
+     * candidat.
+     */
     @Transactional
     @Override
     public InscriptionExamenDto refuser(Utilisateur auteur, Integer inscriptionId, String motif) {
@@ -245,6 +260,7 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
 
     // ------------------------------------------------------------------ Expiration
 
+    /** Lue par la tâche planifiée, qui fait ensuite expirer chaque demande. */
     @Transactional(readOnly = true)
     @Override
     public List<Integer> idsDemandesDepassees() {
@@ -298,6 +314,10 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
 
     // ------------------------------------------------------------------ Interne
 
+    /**
+     * Bloque une nouvelle demande si le candidat a déjà une demande en attente, un examen à venir confirmé ou
+     * l'examen du code réussi.
+     */
     private static void verifierInscriptionExistante(InscriptionExamen inscription, LocalDateTime maintenant) {
         Examen examen = inscription.getExamen();
         if (examen.getTypeExamen() != TypeExamen.code) {
@@ -315,11 +335,13 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
         }
     }
 
+    /** Charge l'inscription en la verrouillant, pour empêcher deux réponses simultanées. */
     private InscriptionExamen verrouiller(Integer id) {
         return inscriptionRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Demande d'examen introuvable."));
     }
 
+    /** Vérifie que la demande n'est ni expirée ni déjà traitée. */
     private static void verifierReponsePossible(InscriptionExamen inscription, LocalDateTime maintenant) {
         if (inscription.getStatut() == StatutInscriptionExamen.expiree || delaiDepasse(inscription, maintenant)) {
             throw conflit("Le délai de réponse est dépassé : cette demande a expiré.");
@@ -329,6 +351,7 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
         }
     }
 
+    /** Enregistre la réponse : nouveau statut, motif éventuel, date et auteur. */
     private static void repondre(InscriptionExamen inscription, Utilisateur auteur, StatutInscriptionExamen statut,
                                  String motif, LocalDateTime maintenant) {
         inscription.setStatut(statut);
@@ -337,11 +360,13 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
         inscription.setReponduParId(auteur.getId());
     }
 
+    /** Date limite de réponse : 24 h après la demande, sans dépasser la date de l'examen. */
     private static LocalDateTime dateLimite(LocalDateTime dateDemande, Examen examen) {
         LocalDateTime limite = dateDemande.plus(DELAI_REPONSE);
         return limite.isAfter(examen.getDateExamen()) ? examen.getDateExamen() : limite;
     }
 
+    /** Vrai si la demande est encore en attente alors que sa date limite est passée. */
     private static boolean delaiDepasse(InscriptionExamen inscription, LocalDateTime maintenant) {
         return inscription.getStatut() == StatutInscriptionExamen.en_attente
                 && maintenant.isAfter(inscription.getDateLimiteReponse());
@@ -352,6 +377,7 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
         return delaiDepasse(inscription, maintenant) ? StatutInscriptionExamen.expiree : inscription.getStatut();
     }
 
+    /** Nettoie le texte et refuse plus de 1000 caractères ; champ est le nom affiché dans l'erreur. */
     private static String limiter(String texte, String champ) {
         String nettoye = texte.trim();
         if (nettoye.length() > TEXTE_MAX) {
@@ -361,10 +387,12 @@ public class InscriptionExamenServiceImpl implements InscriptionExamenService {
         return nettoye;
     }
 
+    /** Erreur 409 (action impossible dans l'état actuel) avec ce message. */
     private static BusinessException conflit(String message) {
         return new BusinessException(message, HttpStatus.CONFLICT);
     }
 
+    /** Convertit l'inscription en DTO avec son statut réel au moment de l'appel. */
     private InscriptionExamenDto toDto(InscriptionExamen i, LocalDateTime maintenant) {
         return mapper.toDto(i, statutEffectif(i, maintenant));
     }

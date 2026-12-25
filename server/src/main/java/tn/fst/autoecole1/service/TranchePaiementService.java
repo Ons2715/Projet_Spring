@@ -21,16 +21,19 @@ public class TranchePaiementService extends CrudService<TranchePaiement, Tranche
         this.mapper = mapper;
     }
 
+    /** Tranche de paiement vide, à remplir par appliquer(). */
     @Override
     protected TranchePaiement nouvelleEntite() {
         return new TranchePaiement();
     }
 
+    /** Recopie la requête dans la tranche et la rattache à son élève. */
     @Override
     protected void appliquer(TranchePaiement e, TranchePaiementRequest r) {
         mapper.appliquer(r, liens.eleve(r.eleveId()), e);
     }
 
+    /** Convertit la tranche de paiement en DTO. */
     @Override
     protected TranchePaiementDto versDto(TranchePaiement e) {
         return mapper.toDto(e);

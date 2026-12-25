@@ -141,18 +141,24 @@ public class RemboursementServiceImpl implements RemboursementService {
         return mapper.toDto(remboursement);
     }
 
+    /** Tous les remboursements convertis en DTO. */
     @Transactional(readOnly = true)
     @Override
     public List<RemboursementDto> tous() {
         return remboursementRepository.findAllDetailles().stream().map(mapper::toDto).toList();
     }
 
+    /** Remboursements du candidat convertis en DTO. */
     @Transactional(readOnly = true)
     @Override
     public List<RemboursementDto> duCandidat(Integer eleveId) {
         return remboursementRepository.findByEleveId(eleveId).stream().map(mapper::toDto).toList();
     }
 
+    /**
+     * Passe le remboursement à EFFECTUE et prévient le candidat. Le paiement devient « remboursé » quand la
+     * totalité a été rendue.
+     */
     private void marquerEffectue(Remboursement remboursement, String reference, boolean simule, Utilisateur admin) {
         Paiement paiement = remboursement.getPaiement();
         // Somme calculée AVANT le changement de statut (la requête déclenche un flush).

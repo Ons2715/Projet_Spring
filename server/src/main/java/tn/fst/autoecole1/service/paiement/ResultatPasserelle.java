@@ -12,14 +12,17 @@ public record ResultatPasserelle(Statut statut, String reference, String message
         ECHEC
     }
 
+    /** Résultat d'une opération confirmée, avec sa référence de transaction. */
     public static ResultatPasserelle confirme(String reference, String message) {
         return new ResultatPasserelle(Statut.CONFIRME, reference, message);
     }
 
+    /** Résultat d'une opération pas encore confirmée, donc sans référence. */
     public static ResultatPasserelle enAttente(String message) {
         return new ResultatPasserelle(Statut.EN_ATTENTE, null, message);
     }
 
+    /** Résultat d'une opération refusée ou en erreur, sans référence. */
     public static ResultatPasserelle echec(String message) {
         return new ResultatPasserelle(Statut.ECHEC, null, message);
     }

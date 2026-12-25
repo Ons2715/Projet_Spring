@@ -17,6 +17,7 @@ public class StorageServiceImpl implements StorageService {
 
     private final Path rootLocation = Paths.get("uploads");
 
+    /** Crée le dossier "uploads" au démarrage s'il n'existe pas. */
     public StorageServiceImpl() {
         try {
             Files.createDirectories(rootLocation);
@@ -26,6 +27,7 @@ public class StorageServiceImpl implements StorageService {
         }
     }
 
+    /** Enregistre le fichier sous un nom unique (UUID), en gardant son extension d'origine. */
     @Override
     public String store(MultipartFile file) {
         try {
@@ -55,6 +57,10 @@ public class StorageServiceImpl implements StorageService {
         }
     }
 
+    /**
+     * Enregistre le contenu sous un nom unique (UUID). L'extension n'est gardée que si elle est simple, et le
+     * fichier ne peut pas sortir du dossier "uploads".
+     */
     @Override
     public String store(byte[] content, String originalName) {
         if (content == null || content.length == 0) {
@@ -88,6 +94,7 @@ public class StorageServiceImpl implements StorageService {
         }
     }
 
+    /** Lit un fichier du dossier "uploads" ; un chemin qui en sort (ex. "../") est refusé. */
     @Override
     public byte[] load(String filename) {
         if (filename == null || filename.isBlank()) {
@@ -112,6 +119,7 @@ public class StorageServiceImpl implements StorageService {
         }
     }
 
+    /** Supprime le fichier s'il existe, après un contrôle de son chemin. */
     @Override
     public void delete(String filename) {
         try {

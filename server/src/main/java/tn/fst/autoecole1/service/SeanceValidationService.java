@@ -17,5 +17,6 @@ public interface SeanceValidationService {
                     LocalDateTime dateValidation,
                     BigDecimal heuresEffectuees) { }
 
+    /** Valide la présence à une séance du moniteur, par QR code s'il est fourni, sinon par code saisi. */
     Resultat valider(Utilisateur moniteur, String contenuQr, String codeSaisi);
 }

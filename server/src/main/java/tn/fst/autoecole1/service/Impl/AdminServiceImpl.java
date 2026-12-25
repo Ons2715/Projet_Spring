@@ -117,6 +117,7 @@ public class AdminServiceImpl implements AdminService {
 
     // ------------------------------------------------------------------ Comptes
 
+    /** Charge tous les comptes, triés par id décroissant, avec leur formation et leurs statistiques. */
     @Transactional(readOnly = true)
     @Override
     public List<CompteDto> listerComptes() {
@@ -231,6 +232,10 @@ public class AdminServiceImpl implements AdminService {
                 .toList();
     }
 
+    /**
+     * Vérifie les données, crée l'utilisateur (mot de passe haché), puis son profil élève ou moniteur. Un
+     * compte administrateur ne peut pas être créé ici.
+     */
     @Transactional
     @Override
     public CompteDto creerCompte(CompteRequest request) {
@@ -258,6 +263,10 @@ public class AdminServiceImpl implements AdminService {
         return compte(u.getId());
     }
 
+    /**
+     * Met à jour les champs fournis, puis la formation de l'élève, ou la formation et la voiture du moniteur.
+     * Le nouvel email ne doit pas appartenir à un autre compte.
+     */
     @Transactional
     @Override
     public CompteDto modifierCompte(Integer id, CompteRequest request) {
@@ -313,6 +322,7 @@ public class AdminServiceImpl implements AdminService {
         return compte(id);
     }
 
+    /** Enregistre le nouveau mot de passe haché et révoque les jetons : l'utilisateur doit se reconnecter. */
     @Transactional
     @Override
     public void reinitialiserMotDePasse(Integer id, MotDePasseRequest request) {
@@ -357,6 +367,10 @@ public class AdminServiceImpl implements AdminService {
         }
     }
 
+    /**
+     * Recharge un compte pour le renvoyer après une création ou une modification (sans les résumés de séances
+     * et d'examens).
+     */
     private CompteDto compte(Integer id) {
         Utilisateur u = trouverUtilisateur(id);
         List<Moniteur> moniteurs = moniteurRepository.findAll();
@@ -449,16 +463,19 @@ public class AdminServiceImpl implements AdminService {
                 annulations.stream().map(mapper::toAnnulationLigne).toList());
     }
 
+    /** Vrai si la date est dans la période : début inclus, fin exclue. */
     private static boolean dansPeriode(LocalDateTime date, LocalDateTime debut, LocalDateTime finExclue) {
         return date != null && !date.isBefore(debut) && date.isBefore(finExclue);
     }
 
     // ------------------------------------------------------------------ Validation
 
+    /** Cherche l'utilisateur par son id, ou lève une erreur « introuvable ». */
     private Utilisateur trouverUtilisateur(Integer id) {
         return utilisateurRepository.findById(id).orElseThrow(() -> new NotFoundException("Utilisateur introuvable."));
     }
 
+    /** Cherche la formation ; sans id, renvoie null ou lève une erreur si elle est obligatoire. */
     private Formation trouverFormation(Integer id, boolean obligatoire) {
         if (id == null) {
             if (obligatoire) throw invalide("Choisissez une formation.");
@@ -467,6 +484,7 @@ public class AdminServiceImpl implements AdminService {
         return formationRepository.findById(id).orElseThrow(() -> invalide("Formation introuvable."));
     }
 
+    /** Convertit le texte reçu en rôle, ou lève une erreur 400. */
     private static Role parseRole(String role) {
         try {
             return Role.valueOf(role == null ? "" : role.trim());
@@ -475,6 +493,7 @@ public class AdminServiceImpl implements AdminService {
         }
     }
 
+    /** Convertit le libellé reçu en voiture, ou lève une erreur 400. */
     private static Voiture parseVoiture(String voiture) {
         if (voiture == null || voiture.isBlank()) throw invalide("Choisissez la voiture du moniteur.");
         try {
@@ -484,36 +503,42 @@ public class AdminServiceImpl implements AdminService {
         }
     }
 
+    /** Nettoie les espaces du nom et vérifie sa longueur (1 à 100 caractères). */
     private static String verifierNom(String nom) {
         String valeur = nom == null ? "" : nom.trim().replaceAll("\\s+", " ");
         if (valeur.isEmpty() || valeur.length() > 100) throw invalide("Nom invalide.");
         return valeur;
     }
 
+    /** Met l'email en minuscules sans espaces autour et vérifie son format. */
     private static String normaliserEmail(String email) {
         String valeur = email == null ? "" : email.trim().toLowerCase();
         if (valeur.length() > 100 || !EMAIL.matcher(valeur).matches()) throw invalide("Adresse email invalide.");
         return valeur;
     }
 
+    /** Vérifie que le téléphone contient exactement 8 chiffres. */
     private static String verifierTelephone(String telephone) {
         String valeur = telephone == null ? "" : telephone.trim();
         if (!TELEPHONE.matcher(valeur).matches()) throw invalide("Le téléphone doit contenir exactement 8 chiffres.");
         return valeur;
     }
 
+    /** Vérifie que le mot de passe a au moins 8 caractères. */
     private static void verifierMotDePasse(String motDePasse) {
         if (motDePasse == null || motDePasse.length() < 8) {
             throw invalide("Le mot de passe doit contenir au moins 8 caractères.");
         }
     }
 
+    /** Renvoie null si la photo est absente et refuse une photo trop volumineuse. */
     private static String verifierPhoto(String photo) {
         if (photo == null || photo.isBlank()) return null;
         if (photo.length() > 2_000_000) throw invalide("La photo est trop volumineuse.");
         return photo;
     }
 
+    /** Erreur 400 (requête invalide) avec ce message. */
     private static BusinessException invalide(String message) {
         return new BusinessException(message, HttpStatus.BAD_REQUEST);
     }

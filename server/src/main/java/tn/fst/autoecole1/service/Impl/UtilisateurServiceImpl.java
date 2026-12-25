@@ -41,12 +41,14 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         this.mapper = mapper;
     }
 
+    /** Profil de l'utilisateur connecté. */
     @Transactional(readOnly = true)
     @Override
     public ProfilDto monProfil() {
         return profil(currentUser.requireUser());
     }
 
+    /** Vérifie le nom, l'email et le téléphone fournis, puis enregistre le profil. */
     @Transactional
     @Override
     public ProfilDto modifierMonProfil(ProfilRequest request) {
@@ -65,6 +67,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         return profil(utilisateurRepository.saveAndFlush(utilisateur));
     }
 
+    /** Vérifie que la photo est présente et pas trop volumineuse, puis l'enregistre. */
     @Transactional
     @Override
     public ProfilDto modifierMaPhoto(PhotoRequest request) {
@@ -97,6 +100,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         return new MessageDto("Mot de passe modifié. Veuillez vous reconnecter.");
     }
 
+    /** Reconstruit le nom complet : le prénom ou le nom absent de la requête garde sa valeur actuelle. */
     private String nouveauNom(Utilisateur utilisateur, ProfilRequest request) {
         if (request.firstName() == null && request.lastName() == null) {
             return utilisateur.getNom();
@@ -113,6 +117,7 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         return complet;
     }
 
+    /** Renvoie l'email à enregistrer : l'actuel s'il n'est pas fourni, sinon le nouveau s'il est valide et libre. */
     private String nouvelEmail(Utilisateur utilisateur, ProfilRequest request) {
         if (request.email() == null) {
             return utilisateur.getEmail();
@@ -129,12 +134,14 @@ public class UtilisateurServiceImpl implements UtilisateurService {
         return email;
     }
 
+    /** Construit le profil avec les informations d'élève ou de moniteur de l'utilisateur. */
     private ProfilDto profil(Utilisateur utilisateur) {
         return mapper.toProfil(utilisateur,
                 eleveRepository.findById(utilisateur.getId()).orElse(null),
                 moniteurRepository.findById(utilisateur.getId()).orElse(null));
     }
 
+    /** Erreur 400 (requête invalide) avec ce message. */
     private static BusinessException invalide(String message) {
         return new BusinessException(message, HttpStatus.BAD_REQUEST);
     }

@@ -22,16 +22,19 @@ public class SeanceServiceImpl extends CrudService<Seance, SeanceRequest, Seance
         this.mapper = mapper;
     }
 
+    /** Séance vide, à remplir par appliquer(). */
     @Override
     protected Seance nouvelleEntite() {
         return new Seance();
     }
 
+    /** Recopie la requête dans la séance et la rattache à son élève et à son moniteur. */
     @Override
     protected void appliquer(Seance e, SeanceRequest r) {
         mapper.appliquer(r, liens.eleve(r.eleveId()), liens.moniteur(r.moniteurId()), e);
     }
 
+    /** Convertit la séance en DTO. */
     @Override
     protected SeanceDto versDto(Seance e) {
         return mapper.toDto(e);

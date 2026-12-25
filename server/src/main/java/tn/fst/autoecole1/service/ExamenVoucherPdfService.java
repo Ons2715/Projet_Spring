@@ -7,5 +7,6 @@ import static tn.fst.autoecole1.service.VoucherPdfService.*;
 
 public interface ExamenVoucherPdfService {
 
+    /** Génère la convocation PDF d'une inscription à un examen. */
     byte[] generate(InscriptionExamen inscription);
 }

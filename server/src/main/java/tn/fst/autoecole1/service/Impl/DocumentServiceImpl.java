@@ -36,28 +36,33 @@ public class DocumentServiceImpl implements DocumentService {
         this.mapper = mapper;
     }
 
+    /** Tous les documents (administrateur). */
     @Transactional(readOnly = true)
     public List<DocumentDto> lister() {
         currentUser.requireRole(Role.admin);
         return repository.findAll().stream().map(mapper::toDto).toList();
     }
 
+    /** Le document qui a cet id (administrateur). */
     @Transactional(readOnly = true)
     public DocumentDto detail(@NonNull Integer id) {
         currentUser.requireRole(Role.admin);
         return mapper.toDto(trouver(id));
     }
 
+    /** Crée un document et le rattache à son utilisateur (administrateur). */
     public DocumentDto creer(@NonNull DocumentRequest request) {
         currentUser.requireRole(Role.admin);
         return mapper.toDto(repository.saveAndFlush(creerEntite(request)));
     }
 
+    /** Modifie un document existant (administrateur). */
     public DocumentDto modifier(@NonNull Integer id, @NonNull DocumentRequest request) {
         currentUser.requireRole(Role.admin);
         return mapper.toDto(repository.saveAndFlush(modifierEntite(id, request)));
     }
 
+    /** Supprime un document (administrateur) ; erreur 409 si d'autres données y sont liées. */
     public void supprimer(@NonNull Integer id) {
         currentUser.requireRole(Role.admin);
         repository.delete(trouver(id));
@@ -69,6 +74,7 @@ public class DocumentServiceImpl implements DocumentService {
         }
     }
 
+    /** Construit un nouveau document à partir de la requête, sans l'enregistrer. */
     @NonNull
     private Document creerEntite(@NonNull DocumentRequest request) {
         Document document = new Document();
@@ -76,6 +82,7 @@ public class DocumentServiceImpl implements DocumentService {
         return document;
     }
 
+    /** Recopie la requête dans le document existant, sans l'enregistrer. */
     @NonNull
     private Document modifierEntite(@NonNull Integer id, @NonNull DocumentRequest request) {
         Document document = trouver(id);
@@ -83,6 +90,7 @@ public class DocumentServiceImpl implements DocumentService {
         return document;
     }
 
+    /** Cherche le document par son id, ou lève une erreur « introuvable ». */
     @NonNull
     private Document trouver(@NonNull Integer id) {
         Document document = repository.findById(id).orElse(null);

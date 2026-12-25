@@ -52,6 +52,7 @@ public class ReclamationServiceImpl implements ReclamationService {
         this.mapper = mapper;
     }
 
+    /** Vérifie le rôle administrateur, puis renvoie toutes les réclamations. */
     @Transactional(readOnly = true)
     @Override
     public List<ReclamationDto> toutes() {
@@ -59,6 +60,10 @@ public class ReclamationServiceImpl implements ReclamationService {
         return reclamationRepository.findAll().stream().map(this::versDto).toList();
     }
 
+    /**
+     * Trouve la personne concernée à partir de la réservation ou de son id, ajoute la pièce jointe éventuelle
+     * et enregistre la réclamation.
+     */
     @Override
     public ReclamationDto creer(ReclamationRequest request) {
         Utilisateur auteur = currentUser.requireUser();
@@ -81,6 +86,7 @@ public class ReclamationServiceImpl implements ReclamationService {
         return versDto(reclamationRepository.saveAndFlush(reclamation));
     }
 
+    /** Vérifie le rôle administrateur, puis passe la réclamation au statut « traitée ». */
     @Override
     public ReclamationStatutDto traiter(Integer id) {
         currentUser.requireRole(Role.admin);
@@ -90,6 +96,7 @@ public class ReclamationServiceImpl implements ReclamationService {
         return mapper.toStatut(reclamation);
     }
 
+    /** Retrouve la réservation à partir d'une référence de la forme "booking#12". */
     private Reservation trouverReservation(String reference) {
         Matcher matcher = RESERVATION_REFERENCE.matcher(reference);
         if (!matcher.matches()) {
@@ -123,6 +130,10 @@ public class ReclamationServiceImpl implements ReclamationService {
                 .orElseThrow(() -> invalide("Personne concernée invalide."));
     }
 
+    /**
+     * Décode la pièce jointe (data URL en base64), vérifie sa taille (2 Mo maximum) et l'enregistre. Ne fait
+     * rien s'il n'y en a pas.
+     */
     private void joindrePiece(Reclamation reclamation, ReclamationRequest request) {
         if (request.pieceData() == null || request.pieceData().isBlank()) {
             return;
@@ -146,10 +157,12 @@ public class ReclamationServiceImpl implements ReclamationService {
         mapper.joindrePiece(request, storageService.store(contenu, request.pieceNom()), reclamation);
     }
 
+    /** Convertit la réclamation en DTO, en lisant sa pièce jointe dans le stockage. */
     private ReclamationDto versDto(Reclamation reclamation) {
         return mapper.toDto(reclamation, storageService::load);
     }
 
+    /** Erreur 400 (requête invalide) avec ce message. */
     private static BusinessException invalide(String message) {
         return new BusinessException(message, HttpStatus.BAD_REQUEST);
     }
